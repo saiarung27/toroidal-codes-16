@@ -31,8 +31,8 @@ Branch `lean-duet`. Lean 4.19.0, core only. Files compiled with plain `lean` and
 | Run | Chunks | Placements | Kernel s | CPU s | Peak MB |
 |---|---:|---:|---:|---:|---:|
 | 3-4-3, all 5 roots | 5 | 19 | < 0.01 | 0.7 | 263 |
-| 8-4-20, largest root (root 0: anchor 4000, 950 candidates, 3,320 nodes) | 240 | 399,781 | 105.5 | 140.5 | 1,024 |
-| same, adjacency table for anchor 4000 (once per anchor) | 1 | – | – | 54.1 | 367 |
+| 8-4-20, largest root (root 0: anchor 4200, 950 candidates, 3,320 nodes) | 240 | 399,781 | 105.5 | 140.5 | 1,024 |
+| same, adjacency table for anchor 4200 (once per anchor) | 1 | – | – | 54.1 | 367 |
 
 - 0.26 kernel s and 0.35 CPU s per 1,000 colour placements on that root, all chunks passing.
   The one 19,901-token chunk took 7.1 s kernel and 1.0 GB; a 59,399-token chunk took 24.1 s
