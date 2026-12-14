@@ -1,0 +1,2 @@
+stage,q,anchor,wall_seconds,cpu_seconds,peak_child_kib,sha256,notes
+day0-clean-lake,3-8,all,1.442,1.965,454072,,Lean 4.19.0; no heartbeat or depth changes
