@@ -200,3 +200,93 @@ kernel time, and does not touch the per-anchor checker budget.
 
 Day 1 by 18:00: `anchorExcluded_of_peel`, using only `adjMask_spec` from
 Interface. Day 2 by 12:00: Normalize and `reduction`, no Muse stub left.
+
+## Day 1 18:00 checkpoint, written early 2026-12-14 17:20 EST
+
+Branch `lean-muse`, starting from `1117bec`. Branch tips were re-verified
+by fetch at the start of this run: `origin/lean-formal`,
+`origin/lean-duet`, and `origin/lean-dots` all still at `b951c6e`,
+`origin/main` at `c80c501`, `origin/lean-muse` at `1117bec`. Dots' build
+setup had not landed, so compilation stayed direct `lean` with `LEAN_PATH`,
+one module at a time. No lakefile, no merge or rebase, no q=7 generation.
+
+### Done
+
+- `anchorExcluded_of_peel` proved in `Toroidal/Peel/Sound.lean`, core Lean
+  only, no `sorry` in the file. Shape unchanged: one `peelCheck b d = true`
+  plus one `NodeOK b r.listed 13` fact per root. Adjacency-mask facts come
+  only from `adjMask_spec`; the body of `adjMask` is never unfolded.
+- Proof, for the record: induction over the roots generalising the alive
+  mask, carrying the invariant that the alive mask is preserved by every
+  recomputed stabilizer symmetry. The initial common neighbourhood has it
+  by `applySym_mem_common`. Orbit removal preserves it without group
+  inverses: a duplicate-free orbit closed under an injective symmetry
+  admits no outside point mapping into it, by a pigeonhole count (adapted
+  from the abstract argument in `formal/Rules.lean`). A clique meeting the
+  removed orbit is sent by the checked witness to a clique through `z`
+  inside the current alive mask; its other points are neighbours of `z`,
+  hence in `listed`, and `NodeOK b listed 13` bounds them. A clique
+  avoiding the orbit passes to the remaining roots. Also proved en route:
+  `idx` is injective, and exact mask membership after `removeWords`.
+- Two checker implementation changes in `Toroidal/Peel/Check.lean`, no
+  format change and no change to what is recomputed: (1) `clearBit` is
+  conditional xor instead of conditional subtraction, so every other bit
+  is visibly unchanged; (2) witness membership in `G` is
+  `G.any (fun g => decide (g = pw.2))` instead of `G.contains pw.2`,
+  because core Lean has no `LawfulBEq Symmetry` instance, so `contains`
+  could not be turned into list membership in the proof. The q=3
+  regression below re-checks both anchors and the planted broken copy
+  against the changed checker.
+- Axiom audit, exact: `anchorExcluded_of_peel` depends on
+  `[propext, sorryAx, Classical.choice, Quot.sound]`. The `sorryAx` comes
+  through Duet's still-stubbed `adjMask_spec`
+  (`[propext, sorryAx]`), the only Interface theorem the proof invokes;
+  there is no Muse `sorry` in `Peel/Sound.lean` or `Peel/Check.lean`.
+  This theorem is therefore not clean until Duet's `adjMask_spec` lands,
+  and the audit must be rerun then. No `admit`, new axioms,
+  `native_decide`, `Lean.ofReduceBool`, `implemented_by`, `@[extern]`,
+  `unsafe`, `partial`, and no raised `maxHeartbeats` / `maxRecDepth`.
+
+### Build
+
+Lean 4.19.0 exactly, clean `.olean` directory, direct `lean --root=.` with
+`LEAN_PATH`, dependency order, one module at a time. All exit 0; the only
+warnings are the remaining `sorry`s below. (A first clean-rebuild attempt
+was cut off by a VM restart and was rerun from scratch; these are the
+rerun's numbers.)
+
+Spec 4.41 s, Contract 0.75 s, Isometry 33.71 s, Interface 0.32 s,
+Normalize 0.25 s, Reduction 0.21 s, Peel/Format 0.26 s, Peel/Check
+0.40 s, Peel/Sound 1.72 s, Peel/Example 9.66 s (regression: both q=3
+anchors pass the changed `peelCheck` by `decide +kernel`, planted broken
+copy rejected). Cumulative child peak RSS 1,103,424 kB, reached at
+Isometry; shared VM load was about 3.5 at the start and 2.9 at the end,
+just after a restart, so seconds are indicative, not benchmark-grade.
+The under-1-minute-per-anchor checker budget is still unmeasured: q=3
+with the slow reference `adjMask` does not measure it.
+
+### Not proved / stub inventory
+
+8 `sorry`s in Muse-owned files, plus 2 in Interface.
+
+- `Theory/Normalize.lean` (7): the body of `sorter`, `sorter_valid`,
+  `applySigned_sorter`, `canonicalWord_isCanonical`,
+  `squared_canonicalWord`, `etype_canonicalWord`,
+  `canonicalWord_mem_anchors`.
+- `Theory/Reduction.lean` (1): `reduction_core`.
+- `Peel/Format.lean`, `Peel/Check.lean`, `Peel/Sound.lean`,
+  `Peel/Example.lean`: no `sorry`.
+- `Interface.lean` (2): Muse's `reduction` (Day 2) and Duet's
+  `adjMask_spec`, on which `anchorExcluded_of_peel`'s `sorryAx` depends.
+
+### Blocked
+
+- Nothing for this deliverable. Final `peelCheck` kernel budget and a
+  clean axiom audit both wait on Duet's fast `adjMask` and proved
+  `adjMask_spec`; q=3 end-to-end `AnchorExcluded` waits on Duet's real
+  `NodeOK` facts. q=7 stays gated on the Tuesday 12:00 go/no-go.
+
+### Next
+
+Day 2 by 12:00: Normalize and `reduction`, no Muse stub left in
+Interface.
