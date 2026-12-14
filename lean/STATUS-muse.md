@@ -290,3 +290,102 @@ with the slow reference `adjMask` does not measure it.
 
 Day 2 by 12:00: Normalize and `reduction`, no Muse stub left in
 Interface.
+
+## Day 2 12:00 checkpoint, written early 2026-12-14 17:30 EST
+
+Branch `lean-muse`, starting from `95c82af`. Branch tips re-verified by
+fetch at the start of this run: `origin/lean-formal`, `origin/lean-duet`,
+and `origin/lean-dots` all still at `b951c6e`, `origin/main` at `c80c501`,
+`origin/lean-muse` at `95c82af`. Dots' build setup had not landed, so
+compilation stayed direct `lean` with `LEAN_PATH`, one module at a time.
+No lakefile, no merge or rebase, no q=7 generation.
+
+### Done
+
+- Normalize proved in core Lean, all 7 items, no `sorry`. `sorter` is
+  constructed, not chosen: the same insertion sort `sortDesc` runs on
+  magnitudes is run on coordinate indices keyed by those magnitudes, so
+  sorted indices and sorted magnitudes agree by construction; signs fold
+  each coordinate to its magnitude. `sorter_valid`, `applySigned_sorter`,
+  `canonicalWord_isCanonical`, `squared_canonicalWord`,
+  `etype_canonicalWord`, and `canonicalWord_mem_anchors` all proved.
+- `reduction_core` proved in core Lean; Mathlib was not needed. Proof: a
+  16-word code has a least ordered edge under the `atLeast` edge-type order
+  (total and transitive, so a nonempty list has a least element);
+  translating one endpoint to zero and applying the sorter sends that edge
+  to `0` and a canonical anchor, preserves every edge type, and sends the
+  other fourteen words to a 14-clique in the common neighbourhood, which
+  `AnchorExcluded` forbids. The `0 < t` hypothesis is genuinely unused.
+- Muse's `reduction` stub in `Toroidal/Interface.lean` swapped for an
+  import of `Toroidal.Theory.Reduction` plus the same name and statement.
+  No circular import: Reduction imports Normalize imports Isometry imports
+  the frozen Contract; Peel/* rebuild downstream of Interface. No Muse
+  stub remains anywhere.
+- Per-root facts as one nested conjunction, at Sai's request. Core Lean
+  4.19.0 has no `List.Forall` (that name is Mathlib-only), so Muse-owned
+  `Toroidal/Util/ListForall.lean` (core Lean, imports nothing but `Init`,
+  committed first on its own as `6706b60` so Duet can pick it up early)
+  defines `Toroidal.ListForall` as a recursive nested conjunction, with
+  `listForall_iff : ListForall p l ↔ ∀ x ∈ l, p x`.
+  `Toroidal/Peel/Sound.lean` imports it and adds the one-line
+  `nodeOK_of_forall` turning
+  `ListForall (fun r => NodeOK b r.listed 13) d.roots` into the
+  `∀ r ∈ d.roots, NodeOK b r.listed 13` form `anchorExcluded_of_peel`
+  takes. For roots `[r₁, r₂]` it is definitionally
+  `NodeOK b r₁.listed 13 ∧ NodeOK b r₂.listed 13 ∧ True`. Duet imports
+  the same Util file. A compile-time usage check in the Util file supplies
+  a plain nested conjunction.
+- Three already-proved Isometry helpers (`sub_val_cases`, `word_ext`,
+  `applySigned_zero`) were un-`private`d in Muse-owned
+  `Theory/Isometry.lean` rather than duplicated. No statement changed.
+- Design failure found by the clean rebuild, fixed: Reduction's private
+  `rel_or_of_pairwise` / `nodup_map_inj` / `mag_comm` collided in the
+  kernel with Peel/Sound's same-named privates
+  (`Toroidal.rel_or_of_pairwise._proof_1` already declared) once Interface
+  imported Reduction upstream of Peel. Reduction's copies are renamed
+  `pairwise_rel_or`, `nodup_map_injective`, `mag_commutative`.
+- Axiom audit, exact: `reduction` `[propext, Classical.choice,
+  Quot.sound]` — clean, it does not use Duet's stub; `etype_sub`,
+  `sorter_valid`, `applySigned_sorter`, `canonicalWord_isCanonical`,
+  `squared_canonicalWord`, `canonicalWord_mem_anchors` each
+  `[propext, Quot.sound]`; `etype_canonicalWord`
+  `[propext, Classical.choice, Quot.sound]`; `nodeOK_of_forall` and
+  `listForall_iff` `[propext, Quot.sound]`. `anchorExcluded_of_peel` remains
+  `[propext, sorryAx, Classical.choice, Quot.sound]`, the `sorryAx` only
+  through Duet's still-stubbed `adjMask_spec`; rerun when that lands.
+  No `admit`, new axioms, `native_decide`, `Lean.ofReduceBool`,
+  `implemented_by`, `@[extern]`, `unsafe`, `partial`, and no raised
+  `maxHeartbeats` / `maxRecDepth`.
+
+### Build
+
+Lean 4.19.0 exactly, clean `.olean` directory, direct `lean --root=.` with
+`LEAN_PATH`, dependency order, one module at a time. All exit 0; the only
+warning in the whole tree is Duet's `adjMask_spec` sorry.
+
+Spec 0.27 s, Contract 0.39 s, Isometry 28.88 s, Normalize 2.34 s,
+Reduction 2.83 s, Interface 0.24 s, Peel/Format 0.25 s, Peel/Check
+0.45 s, Peel/Sound 1.63 s, Peel/Example 9.53 s (regression: both q=3
+anchors pass `peelCheck` by `decide +kernel`, planted broken copy
+rejected). Cumulative child peak RSS 971,168 kB, reached at Isometry;
+shared VM load about 2.2, so seconds are indicative, not benchmark-grade.
+The under-1-minute-per-anchor checker budget is still unmeasured: q=3
+with the slow reference `adjMask` does not measure it.
+
+### Not proved / stub inventory
+
+Zero `sorry`s in Muse-owned files. One in Interface: Duet's
+`adjMask_spec`, on which `anchorExcluded_of_peel`'s `sorryAx` depends.
+
+### Blocked
+
+- Nothing in Muse's lane. A clean `anchorExcluded_of_peel` axiom audit,
+  the final `peelCheck` kernel budget, and q=3 end-to-end
+  `AnchorExcluded` all wait on Duet's fast `adjMask`, proved
+  `adjMask_spec`, and real `NodeOK` facts. q=7 stays gated on the Tuesday
+  12:00 go/no-go.
+
+### Next
+
+Day 2 12:00-20:00 integration support: fix any failure in Muse files
+within the hour, rerun the axiom audit when `adjMask_spec` lands.
