@@ -1,12 +1,13 @@
 import Toroidal.Contract
+import Toroidal.Theory.Isometry
 /-! Cross-agent interface. Starts as stubs. When an owner's real theorem lands, the owner
 replaces its stub here by `import` of the real module (same name, same statement). -/
 namespace Toroidal
 
 /-- Owner: Muse. Due Day 1, 12:00. Edge types are translation invariant. Core Lean only. -/
 theorem etype_sub {q : Nat} [NeZero q] (x y : Word q) :
-    etype x y = etype (zeroW q) (subW y x) := by
-  sorry
+    etype x y = etype (zeroW q) (subW y x) :=
+  etype_sub_core x y
 
 /-- Owner: Muse. Due Day 2, 12:00. Excluding every anchor excludes every code. -/
 theorem reduction (q t : Nat) [NeZero q] (ht : 0 < t)
