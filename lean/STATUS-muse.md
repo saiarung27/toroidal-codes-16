@@ -122,3 +122,81 @@ runs, so treat seconds as indicative, not benchmark-grade.
 Day 1 by 12:00: prove `etype_sub_core` in core Lean and the isometry
 lemmas, then swap Muse's `etype_sub` Interface stub. Day 1 by 18:00:
 `anchorExcluded_of_peel`, using only `adjMask_spec` from Interface.
+
+## Day 1 12:00 checkpoint, written early 2026-12-14 17:13 EST
+
+Branch `lean-muse`, starting from `d9660b6` (Day 0). Branch tips were
+re-verified by fetch at the start of this run: `origin/lean-formal`,
+`origin/lean-duet`, and `origin/lean-dots` all still at `b951c6e`,
+`origin/main` at `c80c501`, `origin/lean-muse` at `d9660b6`. Dots' build
+setup had not landed, so compilation stayed direct `lean` with `LEAN_PATH`,
+one module at a time. No lakefile was added, nothing was merged or rebased,
+and no q=7 generation was started.
+
+### Done
+
+- `etype_sub_core` proved in core Lean, and Muse's `etype_sub` stub in
+  `Toroidal/Interface.lean` swapped for an import of
+  `Toroidal.Theory.Isometry` plus the same name and statement. No circular
+  import: `Isometry` imports only the frozen `Contract`; `Normalize`,
+  `Reduction`, and `Peel/*` all still build downstream. Spec and Contract
+  untouched; in Interface only Muse's `etype_sub` stub and its import
+  changed.
+- Every isometry lemma in `Toroidal/Theory/Isometry.lean` proved, no
+  `sorry` left in the file: translation, reflection, signed-permutation,
+  and stabilizer-symmetry invariance of `squared` / `etype` / `Adj` (as
+  stated), all four injectivities, `mem_allSignedPerms`,
+  `allSignedPerms_length` (384), and `applySym_mem_common`.
+- Method, for the record: `Fin` addition/subtraction are reduced to plain
+  `Nat` case splits (no wrap, or wrap by exactly `q`) and the circular
+  distance arithmetic is done on naturals by `omega`; the explicit 24
+  orders are proved complete by a kernel decision over `4^4` tuples;
+  `sortDesc` reordering rests on one lemma, that `insDesc` insertions
+  commute. No lemma statement turned out false and no statement was
+  weakened.
+- Axiom audit (`#print axioms`) on `etype_sub` and all 19 Isometry
+  theorems: only subsets of `[propext, Classical.choice, Quot.sound]`;
+  no `sorryAx`, no `Lean.ofReduceBool`. No `admit`, new axioms,
+  `native_decide`, `implemented_by`, `@[extern]`, `unsafe`, `partial`, and
+  no raised `maxHeartbeats` / `maxRecDepth`, so no `lean/timings.csv` entry
+  is owed for this file.
+
+### Build
+
+Lean 4.19.0 exactly, clean `.olean` directory, direct `lean --root=.` with
+`LEAN_PATH`, dependency order. All exit 0; the only warnings are the
+remaining `sorry`s listed below.
+
+Spec 0.53 s, Contract 0.49 s, Isometry 43.00 s, Interface 0.46 s,
+Normalize 0.60 s, Reduction 0.54 s, Peel/Format 0.56 s, Peel/Check
+0.93 s, Peel/Sound 0.49 s, Peel/Example 18.67 s (regression: both q=3
+anchors still pass `peelCheck` by `decide +kernel`, planted broken copy
+still rejected). Cumulative child peak RSS 1,009,560 kB, reached at
+Isometry (the `omega` coordinate arithmetic and the 24-case symmetry
+proofs); shared VM load was about 3.1-3.5, so seconds are indicative, not
+benchmark-grade. Isometry's 43 s is proof-script time, not certificate
+kernel time, and does not touch the per-anchor checker budget.
+
+### Not proved / stub inventory
+
+9 `sorry`s in Muse-owned files, plus 2 in Interface.
+
+- `Theory/Normalize.lean` (7): the body of `sorter`, `sorter_valid`,
+  `applySigned_sorter`, `canonicalWord_isCanonical`,
+  `squared_canonicalWord`, `etype_canonicalWord`,
+  `canonicalWord_mem_anchors`.
+- `Theory/Reduction.lean` (1): `reduction_core`.
+- `Peel/Sound.lean` (1): `anchorExcluded_of_peel`.
+- `Interface.lean` (2): Muse's `reduction` (Day 2) and Duet's
+  `adjMask_spec`. `etype_sub` is no longer a stub.
+
+### Blocked
+
+- Nothing for this deliverable. Final `peelCheck` kernel budget still
+  cannot be measured until Duet's fast `adjMask` replaces the slow
+  reference, and q=7 stays gated on the Tuesday 12:00 go/no-go.
+
+### Next
+
+Day 1 by 18:00: `anchorExcluded_of_peel`, using only `adjMask_spec` from
+Interface. Day 2 by 12:00: Normalize and `reduction`, no Muse stub left.
