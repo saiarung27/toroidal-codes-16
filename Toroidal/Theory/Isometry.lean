@@ -163,7 +163,7 @@ private theorem add_val_cases {q : Nat} (x y : Fin q) :
   have h := mod_cases (a := x.val + y.val) (q := q) (by omega)
   simpa [Fin.val_add] using h
 
-private theorem sub_val_cases {q : Nat} (x y : Fin q) :
+theorem sub_val_cases {q : Nat} (x y : Fin q) :
     (x - y).val + y.val = x.val ∨ (x - y).val + y.val = x.val + q := by
   have hx := x.isLt; have hy := y.isLt
   have h := mod_cases (a := q - y.val + x.val) (q := q) (by omega)
@@ -270,7 +270,7 @@ private theorem signedCoord_zero {q : Nat} [NeZero q] (s : Bool) :
   · rfl
   · exact fin_sub_self 0
 
-private theorem word_ext {q : Nat} {x y : Word q} (h1 : x.1 = y.1)
+theorem word_ext {q : Nat} {x y : Word q} (h1 : x.1 = y.1)
     (h2 : x.2.1 = y.2.1) (h3 : x.2.2.1 = y.2.2.1)
     (h4 : x.2.2.2 = y.2.2.2) : x = y := by
   obtain ⟨a, b, c, d⟩ := x; obtain ⟨e, f, g, k⟩ := y
@@ -280,7 +280,7 @@ private theorem coord_zero {q : Nat} [NeZero q] (i : Fin 4) :
     coord (zeroW q) i = 0 := by
   unfold coord zeroW; split <;> rfl
 
-private theorem applySigned_zero {q : Nat} [NeZero q] (p : SignedPerm) :
+theorem applySigned_zero {q : Nat} [NeZero q] (p : SignedPerm) :
     applySigned p (zeroW q) = zeroW q := by
   apply word_ext <;> simp only [applySigned, coord_zero, signedCoord_zero] <;> rfl
 
