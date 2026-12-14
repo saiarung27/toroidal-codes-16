@@ -7,8 +7,7 @@ The orbit-elimination checker.  Core Lean only.
 This is a real Bool checker, not a skeleton: it recomputes the alive set,
 the anchor group, adjacency (through `adjMask`), orbit membership,
 witnesses, closure, and final emptiness.  Its soundness theorem is in
-`Toroidal.Peel.Sound` and is still a `sorry` skeleton on Day 0, so a `true`
-result here is not yet a proved `AnchorExcluded`.
+`Toroidal.Peel.Sound`.
 
 Kernel-cost note: `stabilizer b` is computed once per `peelCheck` call and
 threaded through the roots.  `adjMask` is still Interface's slow reference
@@ -21,9 +20,9 @@ namespace Toroidal
 /-- Boolean mask membership, indexed by `idx`. -/
 def inMaskB {q : Nat} (m : Nat) (x : Word q) : Bool := m.testBit (idx x)
 
-/-- Clear one bit.  Conditional, so clearing an absent bit is a no-op rather
-than a borrowing subtraction. -/
-def clearBit (m i : Nat) : Nat := if m.testBit i then m - (1 <<< i) else m
+/-- Clear one bit.  Conditional xor, so clearing an absent bit is a no-op and
+every other bit is visibly unchanged. -/
+def clearBit (m i : Nat) : Nat := if m.testBit i then m ^^^ (1 <<< i) else m
 
 /-- Remove every listed word from a mask. -/
 def removeWords {q : Nat} (m : Nat) (xs : List (Word q)) : Nat :=
@@ -46,7 +45,7 @@ def peelRootCheck {q : Nat} [NeZero q] (b : Word q) (G : List Symmetry)
       && points.contains r.z
       && decide points.Nodup
       && r.orbit.all (fun pw =>
-          inMaskB A pw.1 && G.contains pw.2 && applySym b pw.2 pw.1 == r.z)
+          inMaskB A pw.1 && G.any (fun g => decide (g = pw.2)) && applySym b pw.2 pw.1 == r.z)
       && G.all (fun g => points.all (fun x => points.contains (applySym b g x)))
   then some (removeWords A points)
   else none
