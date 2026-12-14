@@ -1,0 +1,6 @@
+__pycache__/
+evidence/7-4-13.proof
+evidence/generated/
+evidence/verify
+evidence/peel
+*.olean

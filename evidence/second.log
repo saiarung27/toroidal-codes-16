@@ -1,0 +1,11 @@
+PASS 3 4 3 edge_types=2 third_points=28 roots=5 nodes=5
+PASS 4 4 5 edge_types=9 third_points=274 roots=49 nodes=102
+PASS 5 4 7 edge_types=7 third_points=634 roots=85 nodes=117
+PASS 6 4 13 edge_types=18 third_points=1229 roots=206 nodes=206
+PASS 4 2 5 edge_types=2 third_points=0 roots=0 nodes=0
+PASS 5 2 6 edge_types=1 third_points=0 roots=0 nodes=0
+PASS 6 2 10 edge_types=3 third_points=0 roots=0 nodes=0
+PASS 7 2 11 edge_types=2 third_points=0 roots=0 nodes=0
+PASS 8 2 18 edge_types=4 third_points=0 roots=0 nodes=0
+PASS 7 4 13 edge_types=18 third_points=6407 roots=1040 nodes=3990476
+PASS 8 4 20 edge_types=40 third_points=12126 roots=2026 nodes=30105
