@@ -45,7 +45,15 @@ At 20,000 tokens every chunk stays under 1.1 GB and 7.1 s of kernel time, far in
   over the limit is cut whole). That is why the chunk count is high; it costs startup time but
   not kernel time.
 
-### Open question to Sai (asked in the thread, 21:30 ET)
+### Handover to Muse (Mon 14 Dec, 21:15 ET)
+
+Sai answered: Muse has already pushed the work. So the proof work (`adjMask_spec`, table
+correctness, `checkChunk_sound`) and the later q=7 build belong to Muse, on `lean-muse`. Duet
+stops here and adds nothing more to the checker. What Duet leaves: the chunk format, checker,
+3-4-3 examples and tests, the benchmark harness, and the Gate 1 numbers and 20,000-token chunk
+size above, all on `lean-duet` up to this commit.
+
+### Earlier open question to Sai (asked in the thread, 21:30 ET)
 
 Commit 2bdb342 on `lean-muse` (20:21 ET) says Sai moved the Duet and Dots lanes to Muse, and it
 holds Muse's versions of the Duet files with `adjMask_spec` and `checkChunk_sound` proved. I have
