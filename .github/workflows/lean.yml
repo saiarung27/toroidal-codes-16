@@ -9,7 +9,12 @@ permissions:
 jobs:
   lean:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Phase 3 measured locally (shared VM, direct Lean, sequential):
+    # 478 modules, 4,052.9 s wall summed, peak module 3,994,464 KiB
+    # (q = 6 A756; q = 8 peak 3,465,472 KiB, one peel root).  CI has
+    # NOT run this yet.  180 minutes is a cap with headroom, not a
+    # prediction; q = 8 is included, not excluded.
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -30,4 +35,12 @@ jobs:
           set -euo pipefail
           test "$(cat lean-toolchain)" = leanprover/lean4:v4.19.0
           lean --version | grep -F 'version 4.19.0,'
-          lake --no-ansi build -j 2 2>&1 | tee lean-build.log
+          # Lean 4.19.0 Lake has no -j option (verified locally:
+          # `lake build -j 2` errors "unknown short option '-j'"), so
+          # parallelism is bounded by CPU affinity instead, to one
+          # CPU: the two measured peak modules alone sum to about
+          # 7.5 GB, too close to a small runner to run side by side.
+          # Whether Lake sizes its pool from affinity is unverified
+          # until CI actually runs; the local clean build was direct
+          # Lean, one module at a time.
+          taskset -c 0 lake --no-ansi build 2>&1 | tee lean-build.log

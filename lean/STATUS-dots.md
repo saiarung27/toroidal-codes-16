@@ -73,3 +73,52 @@ packed) is still unmeasured and should come first.  Total roughly
 do at q8 (worst peel anchor 2176, 737,536 closure units; 2304 has
 G=128 like A756, which peaked 3.7 GB).  Measure 2304 peel and one real
 chunk before committing to a layout.
+
+## Phase 3 q = 8 · 2026-12-14 night EST (Muse)
+
+Done, uncommitted for parent review: `Toroidal.maxMin8 : MaxMinIs 8 19`
+proved end to end.  Measured first (optimization log): hybrid packed-8
+table about 2.4x faster and half the memory of direct rotation inside
+real chunks, about 41 CPU s of table parse plus entry check per anchor,
+so only A1737/A2176/A2184 (at or above 100,000 placements) get tables;
+the rest keep rotation.  Split layout per nonempty anchor: Base,
+chunk groups (at most 20,000 tokens), peel groups (at most 100,000
+closure units, 32 roots), assembly; empty anchors one file.
+
+Counts match evidence/second.log exactly: 40 anchors, 2,026 roots,
+30,105 nodes, 12,126 third points; also 3,941,178 placements, 5,539
+chunks, 3,513 refs, 4,002,875 tokens, max chunk 19,994 tokens.
+Generated q = 8 in tree: 409 files, 64,221,473 bytes, sha256
+e8b36965974f4210f8c0d3f96530355fecde495570a3d7650adb9654a651e0e1
+(regeneration byte-identical; q = 3-6 also byte-identical after the
+generator changes).  The missing forged bad-8-4-19.proof stays missing;
+planted false `IsCode c8 20` fails to build in scratch ("decide proved
+that the proposition ... is false"), and the Phase 1/2 planted chunk
+and rotation tests stayed green in the clean build.
+
+Clean direct-Lean build from an empty olean directory, warningAsError,
+one Lean at a time, shared VM load 1.2-5.5, resumable (two stops for
+the maxRecDepth fix below): 478 modules, 4,052.9 s wall / 4,098.7 s
+CPU summed, peak 3,994,464 KiB (q = 6 A756).  q = 8: 409 modules,
+3,523.4 / 3,564.0 s, peak 3,465,472 KiB (A2304.P1, one 131,072-unit
+peel root).  Axioms for maxMin3/4/5/6/8 each exactly
+`[propext, Classical.choice, Quot.sound]`; types print
+`MaxMinIs 3 2 / 4 4 / 5 6 / 6 12 / 8 19`.  No sorry/admit/
+native_decide/ofReduceBool/extern/unsafe/partial/axiom, no Mathlib.
+`maxRecDepth 4096` only where measured necessary (above 240 refs or
+roots: A2176 C40/C56/C94, A2184 assembly), noted in timings.csv; no
+heartbeat changes.  Per-module rows in lean/timings.csv.
+
+Lake/CI, honestly: CI has not run (no push).  Lean 4.19.0 Lake has no
+`-j` option -- the committed `lake build -j 2` errors locally -- so CI
+now bounds parallelism with `taskset -c 0` and timeout 180 minutes
+(whether Lake sizes its pool from affinity is unverified until CI runs),
+q = 8 included.  Local Lake smoke only, no network: Spec package and
+`+Toroidal.Gen.Q8.A1754` (23 modules) built green in scratch; the full
+clean build above is direct Lean, not Lake.
+
+No q = 7 generation or sample: evidence/7-4-13.proof.zst needs zstd,
+which this VM does not have, and evidence/ stays untouched.  Labelled
+extrapolation: q = 7 chunks alone about 39 CPU hours on this VM at the
+q = 8 hybrid rate, before peel/bases/generation.  Tuesday 12:00
+go/no-go stands, and it still needs a real q = 7 sample first.

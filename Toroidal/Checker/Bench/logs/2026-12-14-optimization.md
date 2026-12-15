@@ -102,3 +102,64 @@ incremental per unique rotation lookup in a loop.  No real q8 chunk
 has run on rotation or hybrid; that A/B, plus peel anchor 2304
 (G=128), should be measured before q8 layout is chosen.  No q7
 measurement.
+
+## Phase 3: real q = 8 A/B, then the q = 8 build (2026-12-14 night EST)
+
+Shared VM, load about 1.2-5.5, Lean 4.19.0, one Lean at a time,
+direct lean with warningAsError.  CPU seconds are the comparison;
+kernel seconds are the profiler's "type checking took" for the chunk
+decide where one declaration dominates.
+
+Same chunks, direct rotation against the hybrid (packed-8 table,
+every entry checked by `rotateEntriesCheck` against the rotation):
+
+| sample | rotation CPU s / peak KiB | hybrid CPU s / peak KiB |
+|---|---:|---:|
+| A2176 r603c0, 19,979 tokens, 19,560 placements, 90 refs | 23.431 / 1,975,136 (kernel 36.9 s wall) | 9.677 / 885,628 (kernel 13.2 s) |
+| A2176 r1028c232, 4,882 tokens, 4,801 placements | 5.096 / 690,336 | 2.108 / 436,556 |
+| A2184 72 small chunks, 19,907 tokens, 19,719 placements | 16.950 / 1,673,920 | 8.282 / 796,608 |
+
+Hybrid overhead, per anchor, honestly amortized: table parse
+35.041 CPU s (A2176) / 35.100 (A2184), peak about 340 MB;
+`rotateEntriesCheck` 5.774 / 6.201 CPU s, peak about 744 MB.  About
+41 CPU s against 0.44-0.70 CPU ms saved per placement, so break-even
+roughly 60,000-95,000 placements.  Production threshold 100,000:
+only A1737 (660,318), A2176 (2,504,871) and A2184 (656,414) get the
+table; the next anchor has 31,482 placements and keeps rotation.
+Base checks measured 12.356 / 12.573 / 12.357 CPU s (A2176 / A2184 /
+A2304, peak about 1.1 GB).  Chunk token limit stays 20,000, the size
+measured here and by Duet.
+
+Peel, per-root decides in capped files: A2304 (G = 128) first group
+59,392 closure units 31.574 CPU s / 1,678,636 KiB; its single
+131,072-unit root 44.104 CPU s / 3,465,988 KiB alone -- no file split
+shrinks one root, and that is the q = 8 module ceiling.  A2176 first
+group, 99,840 units, 12 roots: 37.558 CPU s / 1,755,504 KiB.  Caps
+chosen: chunk file at most 20,000 tokens, peel file at most 100,000
+closure units and 32 roots, Base / C<i> / P<i> / assembly per nonempty
+anchor, chunk files importing only Base and their REF files.
+
+One design failure, found by the build and fixed at the generator:
+elaborating a 325-ref nested conjunction (A2176 C40) exceeds the
+default recursion depth; a 239-ref chunk built without help.
+`set_option maxRecDepth 4096 in` is emitted only above 240 refs or
+240 roots (three chunk declarations and A2184's assembly), noted in
+lean/timings.csv.  No heartbeat changes.
+
+Clean build from an empty olean directory (base, q = 3-6, q = 8,
+Main, root, tests; two stops for the recursion fix above, finished
+modules skipped on resume, per-module rows in lean/timings.csv):
+478 modules, 4,052.9 s wall / 4,098.7 s CPU summed, peak
+3,994,464 KiB (q = 6 A756).  q = 8 generated: 409 modules,
+3,523.4 s wall / 3,564.0 s CPU, peak 3,465,472 KiB (A2304.P1);
+Base 401.3 CPU s, chunk groups 1,739.6, peel groups 1,257.5,
+assemblies/empty/index/params 165.7.  Hybrid chunk files ran
+0.413 CPU ms per placement in production.  q = 3-6 generated output
+byte-identical after the generator changes.
+
+No q = 7 measurement: the certificate is .zst and this VM has no
+zstd, so no sample was restored.  Labelled extrapolation only:
+341,758,564 placements at the q = 8 hybrid chunk rate is about
+39 CPU hours of chunks on this VM, before peel, bases, tables,
+generation and the wider q = 7 trees; the Tuesday 12:00 go/no-go
+still needs a real q = 7 sample.

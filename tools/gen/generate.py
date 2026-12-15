@@ -5,8 +5,11 @@ certificates.py, rebuilds node trees and the orbit-elimination order,
 and emits, under Toroidal/Gen/ by default:
 
     Q<q>/Params.lean   rotation literals + paramsCheck (once per q)
-    Q<q>/A<b>.lean     per anchor: checked base mask, rotation lookup,
-                       chunks with NodeOK facts, PeelData, excluded
+    Q<q>/A<b>.lean     per anchor: checked base mask, lookup, chunks
+                       with NodeOK facts, PeelData, excluded.  At q = 8 a
+                       nonempty anchor is split (A<b>/Base.lean, chunk
+                       groups C<i>, peel groups P<i>, assembly A<b>.lean)
+                       at the measured caps in leanemit.emit_anchor_split
     Q<q>.lean          anchors equation + case split, Lean index order
 
 Failure modes, handled before anything is written: counts (anchors,
@@ -22,8 +25,17 @@ certificate mask itself, the same literal the chunk proves NodeOK
 for, never a recomputed neighbourhood.  Output is deterministic and
 its sha256 is printed; generating twice must be byte-identical.
 
-q = 3..6 only in this phase.  q = 8 needs its own layout decision
-(chunks split per file) and q = 7 is gated; neither is generated here.
+q = 3..6 and 8.  q = 7 is gated (Tuesday 12:00 go/no-go) and is not
+generated here: it has no CONFIG entry, on purpose.
+
+Layout at q = 8 is the Phase 3 measurement, not a guess
+(Toroidal/Checker/Bench/logs/2026-12-14-optimization.md): direct
+rotation against the hybrid packed-8 table on real chunks -- the
+hybrid about 2.4x faster and half the memory inside chunks, at about
+41 CPU s of table parse plus entry check per anchor -- so anchors at
+or above HYBRID_PLACEMENTS get the table and the rest keep rotation;
+chunk and peel files are capped where the measured peaks stay near
+or under about 1.8 GB, except single peel roots no split can shrink.
 
 usage: python3 tools/gen/generate.py Q [--limit N] [--root DIR]
          [--module Toroidal.Gen] [--anchors b,b] [--no-index]
@@ -43,7 +55,17 @@ from trees import build_tree, chunk_tokens, cut, walk, walk_inline
 # q -> (upper threshold t, certificate).  Lower bounds live in
 # Toroidal/Witness.lean; Main.lean joins the two.
 CONFIG = {3: (3, "3-4-3.proof"), 4: (5, "4-4-5.proof"),
-          5: (7, "5-4-7.proof"), 6: (13, "6-4-13.proof")}
+          5: (7, "5-4-7.proof"), 6: (13, "6-4-13.proof"),
+          8: (20, "8-4-20.proof")}
+
+# Split-anchor layout and the hybrid-table threshold, q = 8 only.
+# Break-even from the Phase 3 numbers: about 41 CPU s of table parse
+# plus rotateEntriesCheck against 0.44-0.70 CPU ms saved per colour
+# placement, so roughly 60,000-95,000 placements; 100,000 keeps the
+# table only where it clearly pays (q = 8: anchors 1737, 2176, 2184;
+# the next anchor has 31,482 placements).
+SPLIT_Q = {8}
+HYBRID_PLACEMENTS = 100000
 
 
 def lean_anchors(g, t):
@@ -160,8 +182,12 @@ def generate(q, limit, repo, only=None):
                     else stats[key] + s[key]
         if alive:
             raise ValueError(f"q={q} b={b}: peel ends with {alive.bit_count()} alive")
-        per_anchor[b] = dict(base=row(0), roots=roots, stats=stats,
-                             group=grp, alive=(row(0) & row(b)).bit_count())
+        per_anchor[b] = dict(
+            base=row(0), roots=roots, stats=stats, group=grp,
+            alive=(row(0) & row(b)).bit_count(),
+            table_masks=([row(i) for i in range(q ** 4)]
+                         if q in SPLIT_Q
+                         and stats["placements"] >= HYBRID_PLACEMENTS else None))
         total["roots"] += len(roots)
         for key in ("nodes", "third_points", "placements", "branches",
                     "chunks", "refs", "tokens"):
@@ -203,8 +229,16 @@ def main():
         counts = (f"{len(d['roots'])} root(s), {s['nodes']} node(s), "
                   f"{s['placements']} colour placements, {s['chunks']} chunk(s), "
                   f"{s['refs']} ref(s), {s['third_points']} third points")
-        files[gen / f"Q{a.q}" / f"A{b}.lean"] = leanemit.emit_anchor(
-            a.q, a.module, b, g.words[b], d["base"], d["roots"], d["group"], source, counts)
+        if a.q in SPLIT_Q and d["roots"]:
+            parts, assembly = leanemit.emit_anchor_split(
+                a.q, a.module, b, g.words[b], d["base"], d["roots"],
+                d["group"], source, counts, d["table_masks"])
+            for name, text in parts.items():
+                files[gen / f"Q{a.q}" / f"A{b}" / name] = text
+            files[gen / f"Q{a.q}" / f"A{b}.lean"] = assembly
+        else:
+            files[gen / f"Q{a.q}" / f"A{b}.lean"] = leanemit.emit_anchor(
+                a.q, a.module, b, g.words[b], d["base"], d["roots"], d["group"], source, counts)
     if not a.no_index:
         if only is not None:
             raise ValueError("an index needs every anchor; use --no-index")

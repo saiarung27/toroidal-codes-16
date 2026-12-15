@@ -424,3 +424,15 @@ in STATUS-dots.md / timings.csv.  Uncommitted for parent review.
 No q7; q8 generation awaits the parent decision, with peel (2.21M
 closure units vs q6 0.39M) and the unmeasured real-chunk rotation
 A/B as the two open costs.
+
+## Phase 3 q = 8 · 2026-12-14 night EST
+
+`Toroidal.maxMin8 : MaxMinIs 8 19` proved; see STATUS-dots.md and the
+optimization log for the A/B, layout, counts and clean-build numbers.
+Peel stayed the memory ceiling: A2304 has single 131,072-closure-unit
+roots at 3,465,472 KiB that no file split can shrink; capped peel
+groups otherwise stayed near or under about 1.9 GB.  No checker or
+theory change this phase; generator, Main and CI only.  Axioms for
+maxMin3/4/5/6/8 each exactly `[propext, Classical.choice,
+Quot.sound]`.  Uncommitted for parent review.  No q = 7 generation or
+sample (no zstd on this VM); Tuesday 12:00 go/no-go stands.

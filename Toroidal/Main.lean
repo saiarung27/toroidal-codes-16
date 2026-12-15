@@ -4,19 +4,22 @@ import Toroidal.Gen.Q3
 import Toroidal.Gen.Q4
 import Toroidal.Gen.Q5
 import Toroidal.Gen.Q6
+import Toroidal.Gen.Q8
 
 /-!
-# Main theorems, q = 3..6
+# Main theorems, q = 3..6 and 8
 
 Each `maxMin<q>` joins the witness code in `Toroidal/Witness.lean`
 (lower bound, by `decide +kernel`) with the reduction applied to the
 generated anchor exclusions in `Toroidal/Gen/Q<q>.lean` (upper bound:
-every anchor's rotation lookup, chunks and orbit elimination checked
+every anchor's lookup, chunks and orbit elimination checked
 in the kernel).  No C++ is in the trusted path; the certificates are
 data the Lean checkers recompute against.
 
-q = 7 and q = 8 are not here: q = 8 generation is a later decision
-(chunk layout and peel cost measured first), q = 7 is gated.
+q = 7 is not here: it is gated on the Tuesday 12:00 go/no-go and has
+not been generated.  q = 8 anchors are split modules (Base, chunk
+groups, peel groups, assembly), with a kernel-checked packed table
+only on the three chunk-heavy anchors; see tools/gen/generate.py.
 
 Core Lean only.
 -/
@@ -42,5 +45,10 @@ theorem maxMin5 : MaxMinIs 5 6 :=
 in Z_6^4 is 12. -/
 theorem maxMin6 : MaxMinIs 6 12 :=
   ⟨⟨c6, c6_isCode⟩, reduction 6 13 (by omega) Gen.Q6.excluded⟩
+
+/-- The largest possible minimum squared distance of a 16-word code
+in Z_8^4 is 19. -/
+theorem maxMin8 : MaxMinIs 8 19 :=
+  ⟨⟨c8, c8_isCode⟩, reduction 8 20 (by omega) Gen.Q8.excluded⟩
 
 end Toroidal

@@ -7,9 +7,12 @@ pure function of the prepared data: no timestamps, no dict-order or
 id()-order dependence, hex for every mask.
 
 The lookup representation is isolated in `emit_lookup`: rotation of
-one checked base mask (Toroidal/Checker/Rotate.lean).  Downstream
-text only ever names `lookup` and `lookup_correct`, so swapping in a
-packed table later touches that one function and the params file.
+one checked base mask (Toroidal/Checker/Rotate.lean), or -- for
+chunk-heavy anchors, by the Phase 3 measurement in
+Toroidal/Checker/Bench/logs/2026-12-14-optimization.md -- a packed-8
+table whose every entry is checked against that rotation
+(`rotateEntriesCheck`).  Downstream text only ever names `lookup` and
+`lookup_correct`, so the representation touches that one function.
 """
 from dataclasses import dataclass, field
 
@@ -81,10 +84,31 @@ def emit_params(q, module, source):
     return "\n".join(lines)
 
 
-def emit_lookup(q, module, anchor_word, base):
-    """The one representation swap point: `lookup` + `lookup_correct`."""
+def _mask_tree(values):
+    """MaskTree literal, split by low bit exactly as MaskTree.find
+    walks it: the left subtree holds the even indices, the right the
+    odd ones.  One expression, as measured; literal parsing is
+    superlinear in literal size, not in line count."""
+    if len(values) == 1:
+        return f"(MaskTree.leaf 0x{values[0]:x})"
+    return (f"(MaskTree.node {_mask_tree(values[0::2])} "
+            f"{_mask_tree(values[1::2])})")
+
+
+def emit_lookup(q, module, anchor_word, base, table_masks=None):
+    """The one representation swap point: `lookup` + `lookup_correct`.
+
+    Without `table_masks`, the lookup is digit-block rotation of the
+    checked base mask.  With them (every word's mask, index order),
+    it is a packed-8 table -- blocks of 8 masks of q^4 bits in a
+    MaskTree -- proved entry by entry against that same rotation, so
+    the table is data the kernel checks, never a trusted shortcut.
+    Phase 3 measured the hybrid about 2.4x faster and half the
+    memory inside real q = 8 chunks, at about 41 CPU s of table parse
+    plus entry check per anchor; generate.py picks it only where the
+    placement count pays that back."""
     p = f"{module}.Q{q}.Params"
-    return [
+    lines = [
         f"/-- The anchor word. -/",
         f"abbrev anchor : Word {q} := {word(anchor_word)}",
         "",
@@ -94,13 +118,46 @@ def emit_lookup(q, module, anchor_word, base):
         "",
         "theorem base_check : baseCheck anchor base = true := by decide +kernel",
         "",
-        "/-- Adjacency lookup by digit-block rotation of `base`. -/",
-        f"def lookup : Nat → Nat := rotateFind {q} {p}.params base",
+    ]
+    if table_masks is None:
+        lines += [
+            "/-- Adjacency lookup by digit-block rotation of `base`. -/",
+            f"def lookup : Nat → Nat := rotateFind {q} {p}.params base",
+            "",
+            "theorem lookup_correct : LookupCorrect anchor lookup :=",
+            f"  correct_of_baseCheck {p}.params_check base_check",
+            "",
+        ]
+        return lines
+    width, per = q ** 4, 8
+    if len(table_masks) != width or width % per:
+        raise ValueError("packed table needs q^4 masks, q^4 divisible by 8")
+    blocks = []
+    for i in range(0, width, per):
+        v = 0
+        for m in reversed(table_masks[i:i + per]):
+            v = (v << width) | m
+        blocks.append(v)
+    lines += [
+        f"/-- Packed adjacency table: {len(blocks)} blocks of {per} masks of",
+        f"{width} bits.  Every entry is checked against the rotation of",
+        "`base` below, never trusted. -/",
+        "def table : MaskTree :=",
+        "  " + _mask_tree(blocks),
+        "",
+        "/-- Adjacency lookup in the packed table. -/",
+        f"noncomputable def lookup : Nat → Nat :=",
+        f"  packedFind table {width} 3 7 0x{(1 << width) - 1:x}",
+        "",
+        "theorem entries_check :",
+        f"    rotateEntriesCheck {q} {p}.params base lookup = true := by",
+        "  decide +kernel",
         "",
         "theorem lookup_correct : LookupCorrect anchor lookup :=",
-        f"  correct_of_baseCheck {p}.params_check base_check",
+        f"  correct_of_rotateEntriesCheck {p}.params_check base_check entries_check",
         "",
     ]
+    return lines
 
 
 def emit_chunk(c):
@@ -125,12 +182,90 @@ def emit_chunk(c):
               f"    checkChunk lookup 0x{c.V:x} {c.k} {c.name}.toks {c.name}.refs = true := by",
               "  decide +kernel",
               "",
+              # A root chunk can reference 325 cut children (q = 8
+              # anchor 2176); elaborating that nested conjunction
+              # exceeds the default recursion depth (measured: the
+              # 325-ref C40 failed without it and built with it, a
+              # 239-ref chunk built without).  Noted in
+              # lean/timings.csv, as the plan requires.
+              *(["set_option maxRecDepth 4096 in"] if len(c.refs) > 240 else []),
               f"theorem {c.name}_nodeOK : NodeOK anchor 0x{c.V:x} {c.k} :=",
               f"  checkChunk_sound anchor lookup lookup_correct 0x{c.V:x} {c.k}",
               f"    {c.name}.toks {c.name}.refs {c.name}_ok "
               + ("trivial" if not c.refs else
                  "⟨" + ", ".join(f"{n}_nodeOK" for _, _, n in c.refs) + ", trivial⟩"),
               ""]
+    return lines
+
+
+def _group_lines(grp):
+    lines = [f"/-- The anchor group, {len(grp)} symmetries; proved equal to",
+             "the recomputed `stabilizer` below, never trusted. -/",
+             "def grp : List Symmetry := ["]
+    lines += [f"  {symmetry(g)}" + ("," if i + 1 < len(grp) else "]")
+              for i, g in enumerate(grp)]
+    lines += ["", "theorem grp_eq : grp = stabilizer anchor := by decide +kernel", ""]
+    return lines
+
+
+def _root_step_lines(q, r):
+    lines = [f"/-- Peel root {r.z}: `listed` is the certificate candidate",
+             "mask, the same literal its root chunk proves `NodeOK` for. -/",
+             f"def root{r.z} : PeelRoot {q} where",
+             f"  z := {word(r.zword)}",
+             f"  listed := 0x{r.listed:x}",
+             "  orbit := ["]
+    lines += [f"    ({word(pt)}, {symmetry(g)})"
+              + ("," if i + 1 < len(r.orbit) else "]")
+              for i, (pt, g) in enumerate(r.orbit)]
+    lines += ["",
+              f"theorem step{r.z} :",
+              f"    peelRootCheck (fun x => lookup (idx x)) anchor grp",
+              f"      0x{r.alive_before:x} root{r.z} = some 0x{r.alive_after:x} := by",
+              "  decide +kernel", ""]
+    return lines
+
+
+def _assembly_lines(q, b, roots):
+    lines = ["/-- Orbit-elimination data, roots in removal order. -/",
+             f"def peel : PeelData {q} where"]
+    if not roots:
+        lines += ["  roots := []", "",
+                  "theorem peel_check :",
+                  "    peelCheckM (fun x => lookup (idx x)) anchor peel = true := by",
+                  "  decide +kernel", "",
+                  f"/-- Anchor {b} is excluded. -/",
+                  "theorem excluded : AnchorExcluded anchor :=",
+                  "  anchorExcluded_of_peelM _ anchor lookup_correct peel peel_check",
+                  "    (nodeOK_of_forall anchor peel trivial)"]
+    else:
+        names = [f"root{r.z}" for r in roots]
+        lines.append("  roots := [" + ", ".join(names) + "]")
+        # Same measured recursion limit as many-ref chunks: chaining
+        # up to 275 peel steps and root facts in one declaration;
+        # 69 roots (q = 6) built at the default depth.
+        deep = ["set_option maxRecDepth 4096 in"] if len(roots) > 240 else []
+        lines += [""] + deep + [
+                  "theorem peel_run :",
+                  "    peelRootsCheck (fun x => lookup (idx x)) anchor grp",
+                  f"      (lookup (idx (zeroW {q})) &&& lookup (idx anchor))",
+                  "      peel.roots = some 0 := by",
+                  f"  have h0 : lookup (idx (zeroW {q})) &&& lookup (idx anchor) =",
+                  f"      0x{roots[0].alive_before:x} := by decide +kernel",
+                  "  rw [h0]",
+                  f"  show peelRootsCheck _ anchor grp 0x{roots[0].alive_before:x}",
+                  "      [" + ", ".join(names) + "] = some 0",
+                  "  rw [" + ", ".join(f"peelRootsCheck_cons step{r.z}" for r in roots) + "]",
+                  "  rfl",
+                  ""] + deep + [
+                  f"/-- Anchor {b} is excluded. -/",
+                  "theorem excluded : AnchorExcluded anchor :=",
+                  "  anchorExcluded_of_peelRun _ grp anchor lookup_correct grp_eq peel",
+                  "    peel_run (nodeOK_of_forall anchor peel ⟨"]
+        facts = [f"{r.chunks[0].name}_nodeOK" for r in roots] + ["trivial⟩)"]
+        for i in range(0, len(facts), 4):
+            lines.append("      " + ", ".join(facts[i:i + 4])
+                         + ("," if i + 4 < len(facts) else ""))
     return lines
 
 
@@ -157,66 +292,95 @@ def emit_anchor(q, module, b, anchor_word, base, roots, grp, source, counts):
         for c in reversed(r.chunks):
             lines += emit_chunk(c)
     if roots:
-        lines += [f"/-- The anchor group, {len(grp)} symmetries; proved equal to",
-                  "the recomputed `stabilizer` below, never trusted. -/",
-                  "def grp : List Symmetry := ["]
-        lines += [f"  {symmetry(g)}" + ("," if i + 1 < len(grp) else "]")
-                  for i, g in enumerate(grp)]
-        lines += ["", "theorem grp_eq : grp = stabilizer anchor := by decide +kernel", ""]
+        lines += _group_lines(grp)
         for r in roots:
-            lines += [f"/-- Peel root {r.z}: `listed` is the certificate candidate",
-                      "mask, the same literal its root chunk proves `NodeOK` for. -/",
-                      f"def root{r.z} : PeelRoot {q} where",
-                      f"  z := {word(r.zword)}",
-                      f"  listed := 0x{r.listed:x}",
-                      "  orbit := ["]
-            lines += [f"    ({word(pt)}, {symmetry(g)})"
-                      + ("," if i + 1 < len(r.orbit) else "]")
-                      for i, (pt, g) in enumerate(r.orbit)]
-            lines += ["",
-                      f"theorem step{r.z} :",
-                      f"    peelRootCheck (fun x => lookup (idx x)) anchor grp",
-                      f"      0x{r.alive_before:x} root{r.z} = some 0x{r.alive_after:x} := by",
-                      "  decide +kernel", ""]
-    lines += ["/-- Orbit-elimination data, roots in removal order. -/",
-              f"def peel : PeelData {q} where"]
-    if not roots:
-        lines += ["  roots := []", "",
-                  "theorem peel_check :",
-                  "    peelCheckM (fun x => lookup (idx x)) anchor peel = true := by",
-                  "  decide +kernel", "",
-                  f"/-- Anchor {b} is excluded. -/",
-                  "theorem excluded : AnchorExcluded anchor :=",
-                  "  anchorExcluded_of_peelM _ anchor lookup_correct peel peel_check",
-                  "    (nodeOK_of_forall anchor peel trivial)"]
-    else:
-        names = [f"root{r.z}" for r in roots]
-        lines.append("  roots := [" + ", ".join(names) + "]")
-        lines += ["",
-                  "theorem peel_run :",
-                  "    peelRootsCheck (fun x => lookup (idx x)) anchor grp",
-                  f"      (lookup (idx (zeroW {q})) &&& lookup (idx anchor))",
-                  "      peel.roots = some 0 := by",
-                  f"  have h0 : lookup (idx (zeroW {q})) &&& lookup (idx anchor) =",
-                  f"      0x{roots[0].alive_before:x} := by decide +kernel",
-                  "  rw [h0]",
-                  f"  show peelRootsCheck _ anchor grp 0x{roots[0].alive_before:x}",
-                  "      [" + ", ".join(names) + "] = some 0",
-                  "  rw [" + ", ".join(f"peelRootsCheck_cons step{r.z}" for r in roots) + "]",
-                  "  rfl",
-                  "",
-                  f"/-- Anchor {b} is excluded. -/",
-                  "theorem excluded : AnchorExcluded anchor :=",
-                  "  anchorExcluded_of_peelRun _ grp anchor lookup_correct grp_eq peel",
-                  "    peel_run (nodeOK_of_forall anchor peel ⟨"]
-        facts = [f"{r.chunks[0].name}_nodeOK" for r in roots] + ["trivial⟩)"]
-        for i in range(0, len(facts), 4):
-            lines.append("      " + ", ".join(facts[i:i + 4])
-                         + ("," if i + 4 < len(facts) else ""))
+            lines += _root_step_lines(q, r)
+    lines += _assembly_lines(q, b, roots)
     lines += ["", f"end {ns}", ""]
     return "\n".join(lines)
 
 
+def _pack(items, cost, cap, max_items=None):
+    """Sequential groups under a cost cap; one item over the cap stays
+    alone (there is nothing smaller to cut it into here)."""
+    groups, cur, tot = [], [], 0
+    for it in items:
+        c = cost(it)
+        if cur and (tot + c > cap or (max_items and len(cur) >= max_items)):
+            groups.append(cur)
+            cur, tot = [], 0
+        cur.append(it)
+        tot += c
+    if cur:
+        groups.append(cur)
+    return groups
+
+
+def emit_anchor_split(q, module, b, anchor_word, base, roots, grp, source,
+                      counts, table_masks=None, chunk_tokens=20000,
+                      peel_units=100000, peel_roots=32):
+    """One nonempty anchor as several modules, same namespace and the
+    same declaration names as emit_anchor: Base (lookup and checked
+    group), C<i> chunk groups, P<i> peel-step groups, and the assembly
+    proving AnchorExcluded.  Returns (files under A<b>/, assembly).
+
+    Caps are the Phase 3 measurements (optimization log): a chunk file
+    holds at most `chunk_tokens` tokens (a real 19,979-token hybrid
+    chunk peaked 0.89 GB, a 19,907-token small-chunk group 0.80 GB;
+    rotation about twice that), a peel file at most `peel_units`
+    closure units sum |G|*|orbit|^2 and `peel_roots` roots (anchor
+    2176's first 99,840-unit group peaked 1.76 GB; anchor 2304 has one
+    131,072-unit root no file split can shrink, 3.47 GB alone).  Chunk
+    files import only Base and the files their REFs live in, peel files
+    only Base, so groups build in parallel and resume independently.
+    Empty anchors never come here: one file, no group literal."""
+    ns = f"{module}.Q{q}.A{b}"
+    what = f"Anchor {b} {word(anchor_word)}, q = {q}: {counts}."
+    def wrap(imports, part, body):
+        lines = imports + ["", header(source, f"{what}  {part}"), "",
+                           f"namespace {ns}", "open Toroidal.Checker", ""]
+        lines += body
+        lines += [f"end {ns}", ""]
+        return "\n".join(lines)
+    files = {}
+    files["Base.lean"] = wrap(
+        ["import Toroidal.Checker.Rotate", "import Toroidal.Checker.Sound",
+         "import Toroidal.Peel.Sound", f"import {module}.Q{q}.Params"],
+        "Base: lookup and checked group.",
+        emit_lookup(q, module, anchor_word, base, table_masks) + _group_lines(grp))
+    chunks = [c for r in roots for c in reversed(r.chunks)]
+    cgroups = _pack(chunks, lambda c: len(c.codes), chunk_tokens)
+    where = {c.name: i for i, g in enumerate(cgroups) for c in g}
+    for i, g in enumerate(cgroups):
+        deps = sorted({where[n] for c in g for _, _, n in c.refs} - {i})
+        if deps and deps[-1] > i:
+            raise ValueError(f"anchor {b}: chunk group {i} refs a later group")
+        body = []
+        for c in g:
+            body += emit_chunk(c)
+        files[f"C{i}.lean"] = wrap(
+            [f"import {ns}.Base"] + [f"import {ns}.C{j}" for j in deps],
+            f"Chunk group {i} of {len(cgroups)}: {len(g)} chunk(s), "
+            f"{sum(len(c.codes) for c in g)} tokens, "
+            f"{sum(c.placements for c in g)} colour placements.", body)
+    pgroups = _pack(roots, lambda r: len(grp) * len(r.orbit) ** 2,
+                    peel_units, peel_roots)
+    for i, g in enumerate(pgroups):
+        body = []
+        for r in g:
+            body += _root_step_lines(q, r)
+        files[f"P{i}.lean"] = wrap(
+            [f"import {ns}.Base"],
+            f"Peel group {i} of {len(pgroups)}: {len(g)} root(s), "
+            f"{sum(len(grp) * len(r.orbit) ** 2 for r in g)} closure units.",
+            body)
+    root_files = sorted({where[r.chunks[0].name] for r in roots})
+    assembly = wrap(
+        [f"import {ns}.Base"] + [f"import {ns}.C{i}" for i in root_files]
+        + [f"import {ns}.P{i}" for i in range(len(pgroups))],
+        "Assembly: orbit elimination chained, anchor excluded.",
+        _assembly_lines(q, b, roots) + [""])
+    return files, assembly
 def emit_index(q, t, module, anchors, source):
     """Per-q index: the anchors equation (Lean index order, decided)
     and the generated case split.  The equation isolates the

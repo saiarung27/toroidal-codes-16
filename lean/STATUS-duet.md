@@ -147,3 +147,23 @@ the full file OOM-killed.  Per-root peel decides fixed memory
 about 8 min, peel 15-30 min, chunks the open term: 37 min CPU at the
 packed C0 rate, direct rotation plausibly 60-90 min) are in
 STATUS-dots.md and the optimization log.  No q7, no q8 generation yet.
+
+## Phase 3 q = 8 A/B and build · 2026-12-14 night EST (Muse)
+
+The real-chunk rotation-versus-hybrid A/B is done (full table in the
+optimization log): A2176 19,979-token chunk 23.431 CPU s / 1,975,136
+KiB rotation against 9.677 / 885,628 hybrid; small-chunk group 16.950
+against 8.282.  Table parse about 35 CPU s and `rotateEntriesCheck`
+about 6 CPU s per anchor, so production uses the hybrid only at or
+above 100,000 placements (A1737, A2176, A2184) and rotation elsewhere;
+soundness and chunk format unchanged, `LookupCorrect` either way.
+
+`maxMin8` proved, axioms `[propext, Classical.choice, Quot.sound]`;
+clean build and counts in STATUS-dots.md.  One generator fix: a
+325-ref conjunction exceeds default maxRecDepth, so
+`set_option maxRecDepth 4096 in` above 240 refs/roots only, noted in
+timings.csv.  Forged bad-8-4-19.proof still missing; planted false
+`IsCode c8 20` fails in scratch, earlier planted tests green.  No
+q = 7 sample (no zstd on this VM); q = 7 chunks about 39 CPU hours
+here by labelled extrapolation from the q = 8 hybrid rate, not a
+measurement.
