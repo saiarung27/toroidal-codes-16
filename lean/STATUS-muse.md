@@ -389,3 +389,38 @@ Zero `sorry`s in Muse-owned files. One in Interface: Duet's
 
 Day 2 12:00-20:00 integration support: fix any failure in Muse files
 within the hour, rerun the axiom audit when `adjMask_spec` lands.
+
+## Takeover Phase 1 · 2026-12-14 evening EST
+
+By Sai's order Muse took up Duet+Dots. See STATUS-duet.md and
+STATUS-dots.md takeover sections. Headline: checker soundness proved,
+`anchorExcluded_of_peel` axioms now clean, zero sorries anywhere, packed
+table measured winner, q8 `tableCheck` cost is the blocker before q8
+generation. $0 compute route only. Local diff only, parent review before
+any commit.
+
+## Phase 2 peel parameterization + q3-6 · 2026-12-14 night EST
+
+CHECKER CHANGE, flagged in Peel/Format, Check and Sound: the peel
+checker is parameterized over `M : Word q -> Nat` (`peelCheckM`), with
+soundness requiring `forall x, M x = adjMask b x` (exactly
+`LookupCorrect` for a rotation lookup).  The data format did not
+change.  `peelCheck` and `anchorExcluded_of_peel` keep their original
+statements, unweakened, as `M := adjMask b` wrappers; internal
+`peelRootCheck`/`peelRootsCheck` gained `M`.  Added
+`anchorExcluded_of_peelRun` (proved `M`, proved group literal `G`,
+run chained from per-root decides) and `peelRootsCheck_cons`, because
+measurement forced it: q6 anchor 720 peel in one decide peaked
+5.6 GB (literal group and Bool-equality shapes alike -- not the
+stabilizer, not `decide` equality), full file OOM-killed; one decide
+per root peaked 2.3 GB.  Peel Example regression green (both q3
+anchors pass, planted broken rejected) in the clean build.
+
+`maxMin3/4/5/6` proved; axioms each exactly
+`[propext, Classical.choice, Quot.sound]`, same for
+`anchorExcluded_of_peel` and `anchorExcluded_of_peelRun`.  Clean build
+69 modules 546.5 s wall summed, peak 3.7 GB (q6 A756, G=128); details
+in STATUS-dots.md / timings.csv.  Uncommitted for parent review.
+No q7; q8 generation awaits the parent decision, with peel (2.21M
+closure units vs q6 0.39M) and the unmeasured real-chunk rotation
+A/B as the two open costs.

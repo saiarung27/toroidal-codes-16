@@ -58,6 +58,16 @@ final `A` is `0`.
 There are deliberately no fields for `A`, the anchor group, adjacency,
 orbit sizes, counts, or thresholds.  All of those are recomputed or are
 arguments of the checker/theorem.
+
+CHECKER CHANGE, Phase 2 (flagged, 2026-12-14): this data format did
+NOT change.  The checker in `Toroidal.Peel.Check` was parameterized
+over a mask function `M` (`peelCheckM`), with soundness requiring a
+proof `forall x, M x = adjMask b x`, so generated anchors can reuse
+their proved rotation lookup instead of the slow reference `adjMask`
+per root.  `peelCheck` and `anchorExcluded_of_peel` keep their
+original statements as the `M := adjMask b` wrappers.  Where this file
+says the checker recomputes `adjMask`, read: it uses `M`, which the
+soundness hypothesis proves equal to `adjMask b` everywhere.
 -/
 
 namespace Toroidal

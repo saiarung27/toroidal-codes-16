@@ -23,6 +23,16 @@ the current alive mask; its other points are neighbours of `z`, hence in
 `listed`, and `NodeOK b listed 13` bounds them.  A clique avoiding the
 orbit is handled by the remaining roots.  Adjacency-mask facts come only
 from `adjMask_spec`; the body of `adjMask` is never unfolded.
+
+CHECKER CHANGE, Phase 2 (flagged, 2026-12-14): the proof is
+parameterized over the checker's mask function `M`, with the hypothesis
+`hM : forall x, M x = adjMask b x` rewritten away at exactly the places
+adjacency is used (one root subset, the initial alive set).
+`anchorExcluded_of_peelRun` is the general theorem (proved `M`,
+proved group, per-root decides); `anchorExcluded_of_peelM` is the
+one-Bool form and
+`anchorExcluded_of_peel` keeps its original statement, unweakened, as
+the `M := adjMask b` wrapper.  The data format did not change.
 -/
 
 namespace Toroidal
@@ -168,11 +178,11 @@ private theorem adj_symm {q : Nat} [NeZero q] {b x y : Word q}
 private def Invariant {q : Nat} [NeZero q] (b : Word q) (A : Nat) : Prop :=
   ∀ g ∈ stabilizer b, ∀ x, InMask A x → InMask A (applySym b g x)
 
-private theorem peelRootCheck_spec {q : Nat} [NeZero q] {b : Word q}
-    {G : List Symmetry} {A A' : Nat} {r : PeelRoot q}
-    (h : peelRootCheck b G A r = some A') :
+private theorem peelRootCheck_spec {q : Nat} [NeZero q] {M : Word q → Nat}
+    {b : Word q} {G : List Symmetry} {A A' : Nat} {r : PeelRoot q}
+    (h : peelRootCheck M b G A r = some A') :
     A' = removeWords A (r.orbit.map Prod.fst) ∧
-    (A &&& adjMask b r.z) &&& r.listed = A &&& adjMask b r.z ∧
+    (A &&& M r.z) &&& r.listed = A &&& M r.z ∧
     (r.orbit.map Prod.fst).Nodup ∧
     (∀ pw ∈ r.orbit, pw.2 ∈ G ∧ applySym b pw.2 pw.1 = r.z) ∧
     (∀ g ∈ G, ∀ x ∈ r.orbit.map Prod.fst, applySym b g x ∈ r.orbit.map Prod.fst) := by
@@ -208,12 +218,14 @@ private theorem invariant_remove {q : Nat} [NeZero q] {b : Word q}
   intro hmem
   exact hx.2 (mem_of_map_mem (applySym_injective hg) hnd (hclosed g hg) hmem)
 
-private theorem cliqueFree_step {q : Nat} [NeZero q] {b : Word q}
+private theorem cliqueFree_step {q : Nat} [NeZero q] {M : Word q → Nat}
+    {b : Word q} (hM : ∀ x, M x = adjMask b x)
     {A A' : Nat} {r : PeelRoot q} (hinv : Invariant b A)
-    (hcheck : peelRootCheck b (stabilizer b) A r = some A')
+    (hcheck : peelRootCheck M b (stabilizer b) A r = some A')
     (hnode : NodeOK b r.listed 13) (hrest : CliqueFree b (InMask A') 14) :
     CliqueFree b (InMask A) 14 := by
   obtain ⟨hA', hsub, hnd, horbit, -⟩ := peelRootCheck_spec hcheck
+  rw [hM] at hsub
   intro c hndc hinside hpair
   by_cases hmeet : ∃ x ∈ c, x ∈ r.orbit.map Prod.fst
   · obtain ⟨x, hxc, hxO⟩ := hmeet
@@ -254,9 +266,10 @@ private theorem cliqueFree_step {q : Nat} [NeZero q] {b : Word q}
     rw [hA', inMask_removeWords]
     exact ⟨hinside x hx, fun hO => hmeet ⟨x, hx, hO⟩⟩
 
-private theorem cliqueFree_roots {q : Nat} [NeZero q] {b : Word q} :
+private theorem cliqueFree_roots {q : Nat} [NeZero q] {M : Word q → Nat}
+    {b : Word q} (hM : ∀ x, M x = adjMask b x) :
     ∀ (roots : List (PeelRoot q)) (A : Nat), Invariant b A →
-      peelRootsCheck b (stabilizer b) A roots = some 0 →
+      peelRootsCheck M b (stabilizer b) A roots = some 0 →
       (∀ r ∈ roots, NodeOK b r.listed 13) → CliqueFree b (InMask A) 14
   | [], A, _, hcheck, _ => by
       have hA : A = 0 := Option.some.inj hcheck
@@ -269,24 +282,33 @@ private theorem cliqueFree_roots {q : Nat} [NeZero q] {b : Word q} :
           simp [InMask] at hx
   | r :: roots, A, hinv, hcheck, hroots => by
       simp only [peelRootsCheck] at hcheck
-      cases hroot : peelRootCheck b (stabilizer b) A r with
+      cases hroot : peelRootCheck M b (stabilizer b) A r with
       | none => rw [hroot] at hcheck; contradiction
       | some A' =>
           rw [hroot] at hcheck
           obtain ⟨hA', -, hnd, -, hclosed⟩ := peelRootCheck_spec hroot
           have hinv' : Invariant b A' := hA' ▸ invariant_remove hinv hnd hclosed
-          exact cliqueFree_step hinv hroot (hroots r (by simp))
-            (cliqueFree_roots roots A' hinv' hcheck
+          exact cliqueFree_step hM hinv hroot (hroots r (by simp))
+            (cliqueFree_roots hM roots A' hinv' hcheck
               (fun s hs => hroots s (by simp [hs])))
 
-/-- A checked peel certificate, plus one `NodeOK` fact per root, excludes
-the anchor. -/
-theorem anchorExcluded_of_peel {q : Nat} [NeZero q] (b : Word q) (d : PeelData q)
-    (hcheck : peelCheck b d = true)
+/-- A peel run with a mask function `M` proved equal to `adjMask b`
+everywhere and a group `G` proved equal to `stabilizer b`, plus one
+`NodeOK` fact per root, excludes the anchor.  This is the generated
+form: `M` is the proved rotation lookup (`hM` is exactly
+`LookupCorrect`), `G` a literal closed by one decide, and the run is
+chained from one decide per root, because a single whole-anchor
+decide's kernel cache grows past memory at q = 6 (see
+`Toroidal.Peel.Check`).  Nothing about `M` or `G` is trusted. -/
+theorem anchorExcluded_of_peelRun {q : Nat} [NeZero q] (M : Word q → Nat)
+    (G : List Symmetry) (b : Word q) (hM : ∀ x, M x = adjMask b x)
+    (hG : G = stabilizer b) (d : PeelData q)
+    (hrun0 : peelRootsCheck M b G (M (zeroW q) &&& M b) d.roots = some 0)
     (hroots : ∀ r ∈ d.roots, NodeOK b r.listed 13) : AnchorExcluded b := by
-  have hrun : peelRootsCheck b (stabilizer b)
-      (adjMask b (zeroW q) &&& adjMask b b) d.roots = some 0 :=
-    eq_of_beq hcheck
+  have hrun : peelRootsCheck M b (stabilizer b)
+      (adjMask b (zeroW q) &&& adjMask b b) d.roots = some 0 := by
+    rw [hG, hM, hM] at hrun0
+    exact hrun0
   have hinv : Invariant b (adjMask b (zeroW q) &&& adjMask b b) := by
     intro g hg x hx
     rw [inMask_and] at hx ⊢
@@ -294,13 +316,31 @@ theorem anchorExcluded_of_peel {q : Nat} [NeZero q] (b : Word q) (d : PeelData q
       ⟨(adjMask_spec b (zeroW q) x).mp hx.1, (adjMask_spec b b x).mp hx.2⟩
     exact ⟨(adjMask_spec b (zeroW q) _).mpr hcommon.1,
       (adjMask_spec b b _).mpr hcommon.2⟩
-  have hfree := cliqueFree_roots d.roots _ hinv hrun hroots
+  have hfree := cliqueFree_roots hM d.roots _ hinv hrun hroots
   intro c hnd hinside hpair
   apply hfree c hnd _ hpair
   intro x hx
   rw [inMask_and]
   exact ⟨(adjMask_spec b (zeroW q) x).mpr (hinside x hx).1,
     (adjMask_spec b b x).mpr (hinside x hx).2⟩
+
+/-- A peel certificate checked in one Bool with a mask function `M`
+proved equal to `adjMask b` everywhere, plus one `NodeOK` fact per
+root, excludes the anchor.  Small and empty anchors use this;
+generated nonempty anchors use `anchorExcluded_of_peelRun`. -/
+theorem anchorExcluded_of_peelM {q : Nat} [NeZero q] (M : Word q → Nat)
+    (b : Word q) (hM : ∀ x, M x = adjMask b x) (d : PeelData q)
+    (hcheck : peelCheckM M b d = true)
+    (hroots : ∀ r ∈ d.roots, NodeOK b r.listed 13) : AnchorExcluded b :=
+  anchorExcluded_of_peelRun M (stabilizer b) b hM rfl d (eq_of_beq hcheck) hroots
+
+/-- A checked peel certificate, plus one `NodeOK` fact per root, excludes
+the anchor.  The original statement, unweakened: the `M := adjMask b`
+case of `anchorExcluded_of_peelM`. -/
+theorem anchorExcluded_of_peel {q : Nat} [NeZero q] (b : Word q) (d : PeelData q)
+    (hcheck : peelCheck b d = true)
+    (hroots : ∀ r ∈ d.roots, NodeOK b r.listed 13) : AnchorExcluded b :=
+  anchorExcluded_of_peelM (adjMask b) b (fun _ => rfl) d hcheck hroots
 
 /-! ### Per-root facts as one nested conjunction
 

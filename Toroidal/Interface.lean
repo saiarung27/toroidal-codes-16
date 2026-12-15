@@ -1,8 +1,14 @@
 import Toroidal.Contract
 import Toroidal.Theory.Isometry
 import Toroidal.Theory.Reduction
+import Toroidal.Checker.Adj
 /-! Cross-agent interface. Starts as stubs. When an owner's real theorem lands, the owner
-replaces its stub here by `import` of the real module (same name, same statement). -/
+replaces its stub here by `import` of the real module (same name, same statement).
+
+All three stubs have landed: `etype_sub` and `reduction` below re-export
+Muse's theory, and `Toroidal.adjMask` / `Toroidal.adjMask_spec` live in
+`Toroidal/Checker/Adj.lean` (same names, same statements, the reference
+body kept; see that file for the performance note). -/
 namespace Toroidal
 
 /-- Owner: Muse. Due Day 1, 12:00. Edge types are translation invariant. Core Lean only. -/
@@ -14,16 +20,5 @@ theorem etype_sub {q : Nat} [NeZero q] (x y : Word q) :
 theorem reduction (q t : Nat) [NeZero q] (ht : 0 < t)
     (h : ∀ b ∈ anchors q t, AnchorExcluded b) : ∀ c : List (Word q), ¬ IsCode c t :=
   reduction_core q t ht h
-
-/-- Owner: Duet. Due Day 1, 18:00. Adjacency mask of `x` under anchor `b`. This body is the
-slow reference; Duet replaces it with the fast version. Users rely only on `adjMask_spec`. -/
-def adjMask {q : Nat} [NeZero q] (b x : Word q) : Nat :=
-  (allWords q).foldl
-    (fun m y => if atLeast (etype (zeroW q) b) (etype x y) then m ||| (1 <<< idx y) else m) 0
-
-/-- Owner: Duet. Due Day 1, 18:00. -/
-theorem adjMask_spec {q : Nat} [NeZero q] (b x y : Word q) :
-    InMask (adjMask b x) y ↔ Adj b x y := by
-  sorry
 
 end Toroidal

@@ -1,0 +1,9 @@
+name = "toroidal"
+version = "0.1.0"
+defaultTargets = ["Toroidal"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "Toroidal"
