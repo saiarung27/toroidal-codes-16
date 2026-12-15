@@ -16,8 +16,11 @@ every anchor's lookup, chunks and orbit elimination checked
 in the kernel).  No C++ is in the trusted path; the certificates are
 data the Lean checkers recompute against.
 
-q = 7 is not here: it is gated on the Tuesday 12:00 go/no-go and has
-not been generated.  q = 8 anchors are split modules (Base, chunk
+q = 7 is not here: its sources are generated locally and gitignored
+(not committed), `maxMin7` lives in `Toroidal/Main7.lean`, which
+`Toroidal.lean` does not import, so q = 7 is outside the default
+Lake target and CI, and the full q = 7 build has not yet been run.
+q = 8 anchors are split modules (Base, chunk
 groups, peel groups, assembly), with a kernel-checked packed table
 only on the three chunk-heavy anchors; see tools/gen/generate.py.
 

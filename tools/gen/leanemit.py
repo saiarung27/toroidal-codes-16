@@ -15,6 +15,7 @@ table whose every entry is checked against that rotation
 `lookup_correct`, so the representation touches that one function.
 """
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from trees import pack
 
@@ -130,12 +131,22 @@ def emit_lookup(q, module, anchor_word, base, table_masks=None):
         ]
         return lines
     width, per = q ** 4, 8
-    if len(table_masks) != width or width % per:
-        raise ValueError("packed table needs q^4 masks, q^4 divisible by 8")
+    if len(table_masks) != width:
+        raise ValueError("packed table needs q^4 masks")
+    # MaskTree.find walks a perfect tree split by low bits, so the
+    # entry count is padded with zero masks to a power of two (q = 8
+    # is already 4096; q = 7 has 2401 words, padded to 4096).
+    # Indices at or above q^4 are unconstrained by LookupCorrect and
+    # rotateEntriesCheck checks every real entry, so the padding is
+    # data the kernel ignores, never a shortcut.
+    entries = 1
+    while entries < width:
+        entries *= 2
+    masks = list(table_masks) + [0] * (entries - width)
     blocks = []
-    for i in range(0, width, per):
+    for i in range(0, entries, per):
         v = 0
-        for m in reversed(table_masks[i:i + per]):
+        for m in reversed(masks[i:i + per]):
             v = (v << width) | m
         blocks.append(v)
     lines += [
@@ -402,3 +413,126 @@ def emit_index(q, t, module, anchors, source):
     lines += [f"  · exact A{b}.excluded" for b, _ in anchors]
     lines += ["", f"end {module}.Q{q}", ""]
     return "\n".join(lines)
+
+
+class SplitAnchorWriter:
+    """Streaming form of emit_anchor_split, byte-identical output.
+
+    q = 7 anchor 1127 alone has on the order of 288 million colour
+    placements; holding every chunk's token list and every file's
+    text in memory (the q = 8 shape) needs many gigabytes of Python
+    objects and dies on exactly the machines the run is meant for.
+    Here chunks are packed into the same sequential 20,000-token
+    groups as `_pack` and each group's body is spooled to a temp
+    file as its chunks arrive, root by root; only group metadata,
+    the chunk-name-to-group map and the (small) peel roots stay in
+    memory.  Headers wait until `finish`, because they carry the
+    anchor's total counts and the group count, which are not known
+    until the last root.  Proved byte-identical by regenerating
+    q = 8 and matching its recorded sha256.
+    """
+
+    def __init__(self, q, module, b, anchor_word, source, spool,
+                 chunk_tokens=20000, peel_units=100000, peel_roots=32):
+        self.q, self.module, self.b = q, module, b
+        self.anchor_word, self.source = anchor_word, source
+        self.spool = Path(spool)
+        self.spool.mkdir(parents=True, exist_ok=True)
+        self.chunk_tokens = chunk_tokens
+        self.peel_units, self.peel_roots = peel_units, peel_roots
+        self.groups = []      # closed: dict(chunks, tokens, placements, deps)
+        self.where = {}       # chunk name -> group index
+        self._cur = None
+        self._fh = None
+
+    def _open(self):
+        self._cur = dict(chunks=0, tokens=0, placements=0, deps=set())
+        self._fh = (self.spool / f"C{len(self.groups)}.body").open("w")
+
+    def _close(self):
+        if self._cur is not None:
+            self._fh.close()
+            self.groups.append(self._cur)
+            self._cur = self._fh = None
+
+    def add_chunk(self, c):
+        # Same sequential packing as _pack: close the group only when
+        # this chunk would take a nonempty group over the cap.
+        if self._cur is not None and self._cur["chunks"] and \
+                self._cur["tokens"] + len(c.codes) > self.chunk_tokens:
+            self._close()
+        if self._cur is None:
+            self._open()
+        i = len(self.groups)
+        for _, _, n in c.refs:
+            if n not in self.where:
+                raise ValueError(f"anchor {self.b}: chunk {c.name} refs "
+                                 f"{n}, which has not been emitted")
+            if self.where[n] > i:
+                raise ValueError(f"anchor {self.b}: chunk group {i} refs a later group")
+            self._cur["deps"].add(self.where[n])
+        self.where[c.name] = i
+        if self._cur["chunks"]:
+            self._fh.write("\n")
+        self._fh.write("\n".join(emit_chunk(c)))
+        self._cur["chunks"] += 1
+        self._cur["tokens"] += len(c.codes)
+        self._cur["placements"] += c.placements
+
+    def finish(self, base, roots, grp, counts, out_dir, table_masks=None):
+        """Write Base, C<i>, P<i> under out_dir/A<b>/ and the assembly
+        at out_dir/A<b>.lean.  Returns the written paths."""
+        self._close()
+        q, module, b, source = self.q, self.module, self.b, self.source
+        ns = f"{module}.Q{q}.A{b}"
+        what = f"Anchor {b} {word(self.anchor_word)}, q = {q}: {counts}."
+        out_dir = Path(out_dir)
+        adir = out_dir / f"A{b}"
+        adir.mkdir(parents=True, exist_ok=True)
+        written = []
+
+        def head(imports, part):
+            return imports + ["", header(source, f"{what}  {part}"), "",
+                              f"namespace {ns}", "open Toroidal.Checker", ""]
+
+        def write(path, imports, part, body):
+            path.write_text("\n".join(head(imports, part) + body
+                                      + [f"end {ns}", ""]))
+            written.append(path)
+
+        write(adir / "Base.lean",
+              ["import Toroidal.Checker.Rotate", "import Toroidal.Checker.Sound",
+               "import Toroidal.Peel.Sound", f"import {module}.Q{q}.Params"],
+              "Base: lookup and checked group.",
+              emit_lookup(q, module, self.anchor_word, base, table_masks)
+              + _group_lines(grp))
+        for i, g in enumerate(self.groups):
+            deps = sorted(g["deps"] - {i})
+            path = adir / f"C{i}.lean"
+            with path.open("w") as f:
+                f.write("\n".join(head(
+                    [f"import {ns}.Base"] + [f"import {ns}.C{j}" for j in deps],
+                    f"Chunk group {i} of {len(self.groups)}: {g['chunks']} chunk(s), "
+                    f"{g['tokens']} tokens, "
+                    f"{g['placements']} colour placements.")))
+                f.write("\n")
+                f.write((self.spool / f"C{i}.body").read_text())
+                f.write(f"\nend {ns}\n")
+            written.append(path)
+        pgroups = _pack(roots, lambda r: len(grp) * len(r.orbit) ** 2,
+                        self.peel_units, self.peel_roots)
+        for i, g in enumerate(pgroups):
+            body = []
+            for r in g:
+                body += _root_step_lines(q, r)
+            write(adir / f"P{i}.lean", [f"import {ns}.Base"],
+                  f"Peel group {i} of {len(pgroups)}: {len(g)} root(s), "
+                  f"{sum(len(grp) * len(r.orbit) ** 2 for r in g)} closure units.",
+                  body)
+        root_files = sorted({self.where[r.chunks[0].name] for r in roots})
+        write(out_dir / f"A{b}.lean",
+              [f"import {ns}.Base"] + [f"import {ns}.C{i}" for i in root_files]
+              + [f"import {ns}.P{i}" for i in range(len(pgroups))],
+              "Assembly: orbit elimination chained, anchor excluded.",
+              _assembly_lines(q, b, roots) + [""])
+        return written
