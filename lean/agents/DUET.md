@@ -64,7 +64,7 @@ DESIGN REQUIREMENTS
     theorem checkChunk_sound {q : Nat} [NeZero q] (b : Word q) (tbl : AdjTable)
       (htbl : tbl.Correct b) (V k : Nat) (toks : Tokens) (refs : List (Nat × Nat))
       (h : checkChunk tbl V k toks refs = true)
-      (hrefs : List.Forall (fun r => NodeOK b r.1 r.2) refs) : NodeOK b V k
+      (hrefs : ListForall (fun r => NodeOK b r.1 r.2) refs) : NodeOK b V k
 - Budget per chunk: at most 60 s of kernel time and 3 GB of memory. Pick the chunk size to fit.
 
 DELIVERABLES (US Eastern; Day 0 = Mon 14 Dec, Day 1 = Tue 15 Dec, Day 2 = Wed 16 Dec)

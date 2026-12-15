@@ -61,7 +61,7 @@ DELIVERABLES (US Eastern; Day 0 = Mon 14 Dec, Day 1 = Tue 15 Dec, Day 2 = Wed 16
 3. Day 1 by 18:00. peelCheck and this theorem proved, using only adjMask_spec from Interface:
      theorem anchorExcluded_of_peel {q : Nat} [NeZero q] (b : Word q) (d : PeelData q)
        (hcheck : peelCheck b d = true)
-       (hroots : List.Forall (fun r => NodeOK b r.listed 13) d.roots) : AnchorExcluded b
+       (hroots : ∀ r ∈ d.roots, NodeOK b r.listed 13) : AnchorExcluded b
    Field names are yours; keep the shape: one Bool check plus one NodeOK fact per root.
 4. Day 2 by 12:00. reduction proved. No Muse stub left in Interface.lean.
 5. Day 2, 12:00 to 20:00. Support integration; fix any failure in your files within the hour.
