@@ -3,6 +3,63 @@
 Branch `lean-duet`. Lean 4.19.0, core only. Files compiled with plain `lean` and `LEAN_PATH`
 (no lakefile of mine, per the addendum).
 
+## Day 1 · Tue 15 Dec, 12:00 checkpoint, GATE 1 (written Mon 14 Dec, 21:45 ET)
+
+### Gate 1 numbers
+
+Same machine (4 cores, 15 GB), one `lean` process per chunk, 3 in parallel. Every chunk passed
+`decide +kernel`. Kernel s is Lean's "type checking took"; CPU s and peak memory are per process.
+
+| Run | Chunk limit | Chunks | Placements | Kernel s / 1,000 pl. | CPU s / 1,000 pl. | Peak MB | Max kernel s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 8-4-20 largest root (root 0, anchor 4200) | 20,000 tokens | 240 | 399,781 | 0.264 | 0.351 | 1,024 | 7.1 |
+| same root | 5,000 tokens | 314 | 399,781 | 0.268 | 0.385 | 567 | 2.3 |
+| 7-4-13 anchor 3200, roots 12 and 7 (candidate sets of 714 and 755 words) | 20,000 tokens | 2,565 | 10,099,472 | 0.282 | 0.331 | 914 | 7.0 |
+
+Adjacency table per anchor (written once, parsed once): q=8 anchor 4200 54.1 s CPU, 367 MB;
+q=7 anchor 3200 18.4 s CPU, 373 MB.
+
+**Chunk size: 20,000 tokens.** Kernel cost per placement is the same at 5,000 and 20,000 tokens,
+but each `lean` process costs about 0.2 s to start, so smaller chunks cost about 10% more CPU.
+At 20,000 tokens every chunk stays under 1.1 GB and 7.1 s of kernel time, far inside the
+60 s / 3 GB budget. Use 5,000 only if memory per process matters more than CPU.
+
+**Projected totals (chunks plus tables, at the rates above, one core):**
+
+- q=8: 3,941,178 placements x 0.351 s / 1,000 = about 0.4 CPU-hours, plus 40 tables x about
+  1 minute, so about **1.0 CPU-hour** in all.
+- q=7: 341,758,564 placements x 0.331 s / 1,000 = about 31.4 CPU-hours, plus 18 tables of about
+  20 s, so about **32 CPU-hours** in all, about 8 hours of wall time on these 4 cores. Anchor 3200
+  is most of it: going by its share of the certificate, about 310 M placements, so about 29
+  CPU-hours (about 7 to 8 hours on 4 cores) for the Day 2 anchor.
+- Not included: proving `AdjTable.Correct` for each anchor (not measured yet) and building the
+  anchor files that link chunks through `checkChunk_sound`.
+
+### Things Dots and Sai should know before q=7
+
+- **Generated source size.** The q=7 sample wrote 45 MB of Lean for 10.1 M placements, about
+  4.5 KB per 1,000 placements, so all of q=7 would be about 1.5 GB of generated `.lean` in about
+  87,000 chunk files (q=8 about 18 MB). Generating them on the build machine instead of
+  committing them may be wiser.
+- The q=7 cut gives many small chunks (median about 2,500 tokens, since a subtree that is just
+  over the limit is cut whole). That is why the chunk count is high; it costs startup time but
+  not kernel time.
+
+### Open question to Sai (asked in the thread, 21:30 ET)
+
+Commit 2bdb342 on `lean-muse` (20:21 ET) says Sai moved the Duet and Dots lanes to Muse, and it
+holds Muse's versions of the Duet files with `adjMask_spec` and `checkChunk_sound` proved. I have
+not seen that instruction myself, so I asked Sai whether Duet continues. Until he answers I am
+not writing those proofs again and not touching `lean-muse`. The numbers above come from Duet's
+own checker on `lean-duet` (7d661c2); Muse's changes (loops taking `find : Nat -> Nat`, the
+`finish` split) are not in them.
+
+### Logs
+
+`Toroidal/Checker/Bench/logs/`: `2026-12-14-8-4-20-root0-limit5000.{csv,log}` and
+`2026-12-14-7-4-13-anchor3200-roots12-7.{csv,log}` (per-chunk tokens, placements, kernel s,
+wall, CPU and peak memory).
+
 ## Day 0 · Mon 14 Dec, 23:00 checkpoint (written 17:50 ET)
 
 ### Done
