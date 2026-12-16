@@ -16,7 +16,7 @@ import hashlib
 import os
 import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import CancelledError, ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 
@@ -61,7 +61,12 @@ def main():
     with ThreadPoolExecutor(max_workers=a.jobs) as ex:
         futures = {ex.submit(one, m): m for m in mods}
         for fut in as_completed(futures):
-            mod, rc, out = fut.result()
+            if fut.cancelled():
+                continue  # queued work cancelled after a failure, not an error
+            try:
+                mod, rc, out = fut.result()
+            except CancelledError:
+                continue
             done += 1
             print(f"[{done}/{len(mods)}] {out}", flush=True)
             if rc != 0:

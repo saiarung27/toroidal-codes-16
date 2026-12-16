@@ -3,6 +3,12 @@ ill-typed olean (theorem False := Unit.unit, written with
 saveModuleData so no kernel ever saw it) is rejected by the kernel,
 and replay.py markers skip only an unchanged olean.
 
+Compiler auxiliaries (2026-12-16 q = 7 audit failure): a module whose
+List.foldl specialization emits an unsafe `._at.`/`._spec_1` axiom
+passes with the skipped names printed, while user-authored unsafe,
+private unsafe, partial, axiom, and sorry modules are each rejected.
+A failure with queued modules exits cleanly, no CancelledError.
+
 usage: python3 tools/q7/test_replay.py [--lean PATH]
 """
 import argparse
@@ -45,11 +51,26 @@ def main():
         subprocess.run([a.lean, "--run", str(td / "MkBad.lean"),
                         str(td / "Bad.olean")], check=True, env=env)
 
-        def replay(*mods):
+        def replay(*mods, jobs="2"):
             return subprocess.run(
                 [sys.executable, str(repo / "tools/q7/replay.py"),
-                 "--build-dir", str(td), "--jobs", "2", "--lean", a.lean, *mods],
+                 "--build-dir", str(td), "--jobs", jobs, "--lean", a.lean, *mods],
                 capture_output=True, text=True, env=env)
+
+        fixtures = {
+            "Spec": "def specUser (xs : List Nat) : Nat :=\n"
+                    "  xs.foldl (fun a b => a + b * 3) 0\n",
+            "UserUnsafe": "unsafe def userUnsafe : Nat := 1\n",
+            "PrivUnsafe": "private unsafe def privUnsafe : Nat := 2\n",
+            "UserPartial": "partial def userPartial (n : Nat) : Nat := userPartial n\n",
+            "UserAxiom": "axiom userAxiom : False\n",
+            "UserSorry": "theorem userSorry : False := sorry\n",
+        }
+        for name, src in fixtures.items():
+            (td / f"{name}.lean").write_text(src)
+            subprocess.run([a.lean, f"--root={td}", "-o", str(td / f"{name}.olean"),
+                            str(td / f"{name}.lean")],
+                           check=True, env=env, capture_output=True)
 
         r = replay("Good")
         assert r.returncode == 0 and "REPLAY OK Good" in r.stdout, r.stdout + r.stderr
@@ -66,6 +87,24 @@ def main():
         r = replay("Good")
         assert r.returncode != 0, r.stdout + r.stderr
         print("changed olean replayed again and rejected")
+        r = replay("Spec")
+        assert r.returncode == 0 and "_spec_1" in r.stdout \
+            and "skipped=[" in r.stdout, r.stdout + r.stderr
+        print("compiler _spec auxiliary skipped and named:", r.stdout.strip().splitlines()[0])
+        for name, needle in [("UserUnsafe", "not compiler-generated"),
+                             ("PrivUnsafe", "not compiler-generated"),
+                             ("UserPartial", "own opaque"),
+                             ("UserAxiom", "own safe axiom"),
+                             ("UserSorry", "forbidden reference sorryAx")]:
+            r = replay(name)
+            assert r.returncode != 0 and needle in r.stdout + r.stderr, \
+                (name, r.stdout + r.stderr)
+            print(f"{name} rejected: {needle}")
+        # Failure with work still queued: clean nonzero, no traceback.
+        r = replay("Bad", "Spec", "UserUnsafe", "UserAxiom", jobs="1")
+        assert r.returncode == 1 and "CancelledError" not in r.stdout + r.stderr \
+            and "Traceback" not in r.stdout + r.stderr, r.stdout + r.stderr
+        print("queued cancellation exits cleanly")
     print("test_replay: all passed")
     return 0
 
