@@ -2,10 +2,11 @@
 
 Each module goes through tools/q7/Replay.lean: only its imports are
 imported, only its own declarations are sent to the kernel.
-Resumable: a marker under <build-dir>/.replay/ records the sha256 of
-the olean that passed, and a rerun skips a module only when its
-olean still hashes to the marker -- mtimes are never trusted, so a
-rebuilt or corrupted olean is always replayed again.  A failure
+Resumable: a marker under <build-dir>/.replay/ records the sha256
+of the olean that passed AND of tools/q7/Replay.lean (the checker
+policy), and a rerun skips a module only when both still hash to
+the marker -- mtimes are never trusted, so a rebuilt or corrupted
+olean, or any checker-policy change, is always replayed again.  A failure
 stops new work, names the module, and exits nonzero.
 
 usage: python3 tools/q7/replay.py --build-dir DIR [--jobs N]
@@ -39,6 +40,8 @@ def main():
         return 2
     markers = build / ".replay"
     markers.mkdir(exist_ok=True)
+    checker = hashlib.sha256(
+        (repo / "tools/q7/Replay.lean").read_bytes()).hexdigest()
     env = dict(os.environ, LEAN_PATH=str(build),
                ELAN_TOOLCHAIN="leanprover/lean4:v4.19.0")
 
@@ -48,13 +51,13 @@ def main():
             return mod, 2, f"missing olean {olean}"
         digest = hashlib.sha256(olean.read_bytes()).hexdigest()
         marker = markers / (mod + ".ok")
-        if marker.exists() and marker.read_text().strip() == digest:
-            return mod, 0, "skip (marker sha256 matches)"
+        if marker.exists() and marker.read_text().strip() == f"{checker} {digest}":
+            return mod, 0, "skip (marker checker+olean sha256 match)"
         r = subprocess.run([a.lean, "--run", str(repo / "tools/q7/Replay.lean"), mod],
                            env=env, capture_output=True, text=True)
         out = (r.stdout + r.stderr).strip()
         if r.returncode == 0:
-            marker.write_text(digest + "\n")
+            marker.write_text(f"{checker} {digest}\n")
         return mod, r.returncode, out
 
     done = failed = 0

@@ -18,7 +18,11 @@
 #
 # Safe to rerun after an interruption at any step: restore checks its
 # sha256, generation stages and installs only a count-checked tree,
-# the build skips fresh oleans, and replay markers are olean sha256s.
+# the build skips fresh oleans, and replay markers record checker +
+# olean sha256s, so a checker-policy change rechecks everything.
+# The full q = 7 run is not in CI (38.5 CPU-hours; Main7 is outside
+# the default Lake target by design); this script is the documented
+# fresh-machine path, and CI runs the fast replay-checker tests.
 # Everything is logged to lean/q7-run-<date>.log.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -85,7 +89,16 @@ python3 tools/gen/build.py --build-dir "$BUILD_DIR" --jobs "$JOBS" \
   --csv "lean/q7-build-$DATE.csv" Toroidal.Main7
 
 echo "=== maxMin7 statement and axioms"
-LEAN_PATH="$(cd "$BUILD_DIR" && pwd)" lean --root=. tools/q7/Axioms.lean
+AXIOM_OUT="$(LEAN_PATH="$(cd "$BUILD_DIR" && pwd)" lean --root=. tools/q7/Axioms.lean)"
+echo "$AXIOM_OUT"
+grep -qxF "Toroidal.maxMin7 : Toroidal.MaxMinIs 7 12" <<<"$AXIOM_OUT" \
+  || { echo "unexpected maxMin7 statement; stopping" >&2; exit 1; }
+grep -qxF "'Toroidal.maxMin7' depends on axioms: [propext, Classical.choice, Quot.sound]" <<<"$AXIOM_OUT" \
+  || { echo "unexpected maxMin7 axioms; stopping" >&2; exit 1; }
+MODULES="$(find "$BUILD_DIR" -name '*.olean' | wc -l | tr -d ' ')"
+echo "built modules: $MODULES (expected 19380)"
+test "$MODULES" = 19380 \
+  || { echo "module count $MODULES != 19380; stopping" >&2; exit 1; }
 
 echo "=== kernel replay, every module, $JOBS job(s)"
 python3 tools/q7/replay.py --build-dir "$BUILD_DIR" --jobs "$JOBS"

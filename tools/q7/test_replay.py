@@ -7,6 +7,10 @@ Compiler auxiliaries (2026-12-16 q = 7 audit failure): a module whose
 List.foldl specialization emits an unsafe `._at.`/`._spec_1` axiom
 passes with the skipped names printed, while user-authored unsafe,
 private unsafe, partial, axiom, and sorry modules are each rejected.
+So are `unsafe axiom Foo._x : False` and a bare `Foo._spec_1` unsafe
+axiom without `._at.` (2026-12-18 review: Lean does allow
+leading-underscore names).  Markers record the checker hash too, so
+a stale-policy or legacy olean-only marker never skips.
 A failure with queued modules exits cleanly, no CancelledError.
 
 usage: python3 tools/q7/test_replay.py [--lean PATH]
@@ -65,6 +69,8 @@ def main():
             "UserPartial": "partial def userPartial (n : Nat) : Nat := userPartial n\n",
             "UserAxiom": "axiom userAxiom : False\n",
             "UserSorry": "theorem userSorry : False := sorry\n",
+            "UnderscoreAxiom": "namespace Foo\nunsafe axiom _x : False\nend Foo\n",
+            "SpecAxiomNoAt": "namespace Foo\nunsafe axiom _spec_1 : False\nend Foo\n",
         }
         for name, src in fixtures.items():
             (td / f"{name}.lean").write_text(src)
@@ -78,6 +84,19 @@ def main():
         r = replay("Good")
         assert r.returncode == 0 and "skip (marker" in r.stdout, r.stdout
         print("unchanged olean skipped by sha256 marker")
+        # A marker from an older checker policy must not skip.
+        marker = td / ".replay" / "Good.ok"
+        marker.write_text("0" * 64 + " " + marker.read_text().split()[1] + "\n")
+        r = replay("Good")
+        assert r.returncode == 0 and "REPLAY OK Good" in r.stdout \
+            and "skip (marker" not in r.stdout, r.stdout + r.stderr
+        print("stale-checker marker replayed again, not skipped")
+        # A pre-policy marker (olean hash only) must not skip either.
+        marker.write_text(marker.read_text().split()[1] + "\n")
+        r = replay("Good")
+        assert r.returncode == 0 and "REPLAY OK Good" in r.stdout \
+            and "skip (marker" not in r.stdout, r.stdout + r.stderr
+        print("legacy olean-only marker replayed again, not skipped")
         r = replay("Bad")
         assert r.returncode != 0 and "declaration type mismatch" in r.stdout, \
             r.stdout + r.stderr
@@ -91,8 +110,10 @@ def main():
         assert r.returncode == 0 and "_spec_1" in r.stdout \
             and "skipped=[" in r.stdout, r.stdout + r.stderr
         print("compiler _spec auxiliary skipped and named:", r.stdout.strip().splitlines()[0])
-        for name, needle in [("UserUnsafe", "not compiler-generated"),
-                             ("PrivUnsafe", "not compiler-generated"),
+        for name, needle in [("UserUnsafe", "not a known compiler auxiliary"),
+                             ("PrivUnsafe", "not a known compiler auxiliary"),
+                             ("UnderscoreAxiom", "own unsafe axiom"),
+                             ("SpecAxiomNoAt", "own unsafe axiom"),
                              ("UserPartial", "own opaque"),
                              ("UserAxiom", "own safe axiom"),
                              ("UserSorry", "forbidden reference sorryAx")]:
