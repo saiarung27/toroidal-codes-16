@@ -21,7 +21,19 @@ Build rows in `q7-build-2026-12-15.csv` and
 `q7-build-2026-12-16.csv` here: 19,380 unique modules, 38.5
 CPU-hours summed, peak child 3,502,380 KiB (`Toroidal.Gen.Q7`).
 
-## Kernel replay: resumed, not yet complete
+## Kernel replay: complete
+
+Completed 2026-12-17 23:18 ET (2026-12-18T04:18:20Z):
+
+```text
+19,380 / 19,380 modules replayed, 0 failed
+[19380/19380] REPLAY OK Toroidal.Main7
+Toroidal.maxMin7 : Toroidal.MaxMinIs 7 12
+'Toroidal.maxMin7' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+Full replay logs: `q7-run-2026-12-17.log` and
+`q7-run-2026-12-18.log` in this directory, hashes below.
 
 The first replay attempt failed on its first modules, on
 compiler-generated specialization declarations
@@ -45,10 +57,8 @@ unsafe, partial, axiom, and sorry modules are rejected.
 
 The audit was resumed 2026-12-16 evening ET, resumable by olean
 sha256 markers, one old-policy marker cleared first so every module
-is replayed under the new policy. Until it finishes, the honest
-state is: **q = 7 built and axiom-checked; full kernel replay
-pending.** This note must be updated with the replay counts when it
-completes; do not cite it as a completed replay.
+was replayed under the new policy. It completed with 0 failures:
+**q = 7 built, axiom-checked, and fully kernel-replayed.**
 
 ## What is and is not in git
 
@@ -67,4 +77,6 @@ e3c0140d45304cdb8f267eb789608a11563c12646abe16b5d2af83ccc220a185  q7-build-2026-
 e77a1e3f9e9749c98c532386616287b67c16b3f9430de0d28914210a1d90aaa2  q7-build-2026-12-16.csv
 9da86d1f77c783a7ac577e58fe37ee51fed86fba4324686a309c96600612b0e7  q7-run-2026-12-15.log
 b82658c58d2bcc85a8a6c7b3abedbede4becf88d7b4a4b277480ed6a504766bc  q7-run-2026-12-16-pre-replay-resume.log
+97430b876e1e629b7fb330872a4029653fed9c71d907defaba2d5272bd2eb62e  q7-run-2026-12-17.log
+07d0b1c1d3cea643bb37b860ec68fedf9b2f9a1501289738cc4e420ddf07a68e  q7-run-2026-12-18.log
 ```
