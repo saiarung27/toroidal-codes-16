@@ -4,7 +4,7 @@
 #let quiet = rgb("#4a6271")
 #let small(body) = text(font:"DejaVu Sans",size:8.6pt,fill:quiet,body)
 #set page(paper:"us-letter",margin:(x:0.92in,top:0.91in,bottom:0.88in),
-header: [#small[CODING THEORY  /  RESEARCH NOTE] #h(1fr) #small[PRIVATE REVIEW DRAFT   ·   14 DEC 2026]
+header: [#small[CODING THEORY  /  RESEARCH NOTE] #h(1fr) #small[19 DEC 2026]
 #line(length:100%,stroke:0.5pt+quiet)],
 footer: [#line(length:100%,stroke:0.4pt+quiet)
 #small[Sai Arun Gunuganti] #h(1fr) #context small[Finite tori   /   #counter(page).display("1")]])
@@ -20,7 +20,7 @@ footer: [#line(length:100%,stroke:0.4pt+quiet)
 *Sai Arun Gunuganti* #h(9pt) #small[Independent researcher]
 #v(5pt)
 
-How far apart can we place sixteen points on a four-dimensional grid if we can wrap around in each direction? Zhong, Luo and Song left two entries blank in Table 2 of their paper #link("https://arxiv.org/pdf/2606.13008v1#page=18")[\[1\], p. 18]. Their exhaustive search had not finished for grids of side seven and eight. The following result supplies both entries.
+How far apart can we place sixteen points on a four-dimensional grid if we can wrap around in each direction? Zhong, Luo and Song left two entries blank in Table 2 of their paper #link("https://arxiv.org/pdf/2606.13008v1#page=18")[\[1\], p. 18]. Their exhaustive search had not finished for grids of side seven and eight. The following result supplies both entries. No claim of priority or peer review is made.
 
 #boxnote[*Theorem.* Among all sets of sixteen distinct words of length four, the largest possible minimum toroidal distance is $2 sqrt(3)$ over $bb(Z)_7$ and $sqrt(19)$ over $bb(Z)_8$.]
 
@@ -85,7 +85,9 @@ table.hline(stroke:0.4pt+quiet),
 [$q=8$],[20],[40],[2,026],[30,105],
 table.hline(stroke:0.7pt+quiet))
 ]
-Both checkers accepted every case. The orbit elimination left no points for any fixed pair. There can therefore be no code meeting either threshold. Together with the two constructions, this gives $D^star(7)=12$ and $D^star(8)=19$, proving the theorem. $square$
+Both checkers accepted every case. The orbit elimination left no points for any fixed pair. There can therefore be no code meeting either threshold. Together with the two constructions, this gives $D^star(7)=12$ and $D^star(8)=19$.
+
+The same upper bounds are also proved in Lean. The theorems are `Toroidal.maxMin7` and `Toroidal.maxMin8`. They state $D^star(7)=12$ and $D^star(8)=19$ in the form used in the Lean source. They depend only on the standard axioms. The q = 7 proof has 19,380 modules. Each one was replayed in the Lean kernel. All passed and none failed. The replay was run again under a stricter checker rule. It passed again, 19,380 of 19,380. The C++ checkers above are a cross-check on the same certificates. $square$
 
 The smaller grid took more work. Of the 3,990,476 nodes for $q=7$, the case `3200` accounted for 3,334,248 and `2221` for 565,122. Together these two cases accounted for 97.7% of the tree nodes.
 
@@ -96,8 +98,8 @@ On Linux with Python 3, zstd and GCC, run these three commands from the accompan
 
 The first checker reconstructs the candidate sets from the search order. The second uses the elimination rule on page 2. Both read the same proof files. The last command tests whether the second checker catches two deliberate omissions. Verification requires no new search. The file `README.md` explains how to regenerate the certificates.
 
-As a check on the method, the search also recovered the four known length-four entries for $q=3$ through $6$ and the five length-two entries for $q=4$ through $8$ in Table 2 of \[1\]. In each case it excluded the next integer squared distance.
+As a check on the method, the search also recovered the four known length-four entries for $q=3$ through $6$ and the five length-two entries for $q=4$ through $8$ in Table 2 of \[1\]. In each case it excluded the next integer squared distance. The Lean source and replay logs are on the `lean-formal` branch of the repository. They are not on the main branch yet.
 
-#text(size:10.4pt)[*AI assistance.* Claude proposed the candidate values and supplied the two codes and the initial search results. OpenAI Codex wrote a separate search, generated the certificates, implemented both checkers, prepared the Lean proofs and drafted this note. Lean checks both constructions and the general proof rules. The C++ programs check the actual upper-bound trees. Independent human review is pending.]
+#text(size:10.4pt)[*AI assistance.* Claude proposed the candidate values and supplied the two codes and the initial search results. OpenAI Codex wrote a separate search, generated the certificates, implemented both checkers and drafted this note. Muse formalised the result in Lean for q = 3 to 8. That includes the q = 7 kernel replay and the checker fix. Duet and Dots worked on separate Lean lanes early on. Their work was taken over and checked in the final proof. The author has reviewed the statements and is responsible for the claims. No claim of priority or peer review is made. An external review on 18 December 2026 found the result likely correct. It did not independently replay the full q = 7 proof.]
 
 #text(size:10.4pt)[\[1\] P. Zhong, J. Luo and Y. Song. _Bounds and Constructions of Maximum Toroidal Distance Codes_. #link("https://arxiv.org/abs/2606.13008v1")[arXiv:2606.13008v1], 11 June 2026. Definition 2 and Table 2.]

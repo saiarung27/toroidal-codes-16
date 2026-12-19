@@ -4,7 +4,7 @@
 #let small(s)=text(font:"DejaVu Sans",size:9pt,fill:green,weight:"bold",s)
 #set text(font:"Libertinus Serif",size:13.8pt,fill:navy)
 #set par(leading:0.59em,spacing:0.75em)
-#set page(paper:"us-letter",margin:(x:0.86in,y:0.85in),header:[#small[THE GEOMETRY OF CODES] #h(1fr) #small[REVIEW COPY]], footer:[#small[Sai Arun Gunuganti] #h(1fr) #context small[#counter(page).display("1") / 2]])
+#set page(paper:"us-letter",margin:(x:0.86in,y:0.85in),header:[#small[THE GEOMETRY OF CODES] #h(1fr) #small[GUIDE]], footer:[#small[Sai Arun Gunuganti] #h(1fr) #context small[#counter(page).display("1") / 2]])
 #show heading: it => block(above:11pt,below:6pt)[#text(size:17pt,weight:"bold",fill:green,it.body)]
 #let note(t)=block(width:100%,inset:11pt,fill:rgb("#eaf5f2"),t)
 #text(size:26pt,weight:"bold")[How far apart can sixteen words be?]
@@ -51,6 +51,6 @@ Choose a dot. First ask what happens if we keep it. Only its neighbors can join 
 
 We also save work by turning each wheel by a fixed amount in every combination, reversing individual wheels, or exchanging their positions. These changes preserve every pair’s distance. The second checker verifies that no possible third point slips through when equivalent cases are grouped together.
 
-#note[*What the search settled.* With seven digits per wheel the best possible closest pair has squared distance 12. With eight it has squared distance 19. The actual distances are $2 sqrt(3)$ and $sqrt(19)$. The paper lists all sixteen combinations for each wheel size.]
+#note[*The result.* With seven digits per wheel the best possible closest pair has squared distance 12. With eight it has squared distance 19. The actual distances are $2 sqrt(3)$ and $sqrt(19)$. The paper lists all sixteen combinations for each wheel size. The upper bounds are proved in Lean and checked again by two separate programs. No claim of priority or peer review is made.]
 
-#text(size:10.5pt)[This guide accompanies the research note. Codex assisted with the text and diagrams. The result concerns these two finite grids and this particular distance rule.]
+#text(size:10.5pt)[This guide accompanies the research note. Claude supplied the candidate values and the two codes. Codex assisted with the search, the checkers, the text and the diagrams. Muse formalised the result in Lean. Duet and Dots worked on separate Lean lanes early on. The author has reviewed the statements and is responsible for the claims. The result concerns these two finite grids and this particular distance rule.]
