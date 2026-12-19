@@ -15,19 +15,35 @@ For each coordinate take the shorter circular difference, square it and add the 
 | 7 | 12 | 13 | 3,990,476 |
 | 8 | 19 | 20 | 30,105 |
 
-The upper bounds are proved in Lean. The theorems are `Toroidal.maxMin7 : Toroidal.MaxMinIs 7 12` and `Toroidal.maxMin8 : Toroidal.MaxMinIs 8 19`. They depend only on the standard axioms `propext`, `Classical.choice` and `Quot.sound`. The q = 7 proof was replayed in the Lean kernel module by module. All 19,380 modules passed and none failed. The replay was run again under a stricter checker rule and passed again, 19,380 of 19,380. The Lean source and logs are on the `lean-formal` branch. They are not on this branch yet.
+The upper bounds are proved in Lean. The theorems are `Toroidal.maxMin7 : Toroidal.MaxMinIs 7 12` and `Toroidal.maxMin8 : Toroidal.MaxMinIs 8 19`, in `Toroidal/Main7.lean` and `Toroidal/Main.lean`. `MaxMinIs q d`, defined in `Toroidal/Spec.lean`, means two things. A code of sixteen distinct words in $Z_q^4$ exists with every pair at squared distance at least $d$. And no such code exists at $d+1$. Both theorems depend only on the standard axioms `propext`, `Classical.choice` and `Quot.sound`. For q = 8 that axiom line is recorded in `lean/STATUS-duet.md`. For q = 7 it is in `lean/q7-2026-12-16/RESULT.md`.
+
+The q = 7 proof was replayed in the Lean kernel module by module. All 19,380 modules passed and none failed. The replay was run again under a stricter checker rule and passed again, 19,380 of 19,380. The generated q = 7 sources are not in git. They are large, so they are gitignored and regenerated on the build machine. The generator checks the recorded tree hash before building. Main7 is outside the default Lake target, so a plain build does not check q = 7. Use the q = 7 command below for that.
 
 The C++ programs are a cross-check. [verify.cpp](evidence/verify.cpp) reconstructs the candidate lists and checks a coloring at every node. [peel.cpp](evidence/peel.cpp) checks the same certificates with a different argument for coverage. It removes an orbit only when all remaining neighbors are covered. A [simpler search](evidence/simple.cpp) drops the tie rule and the third anchor but shares the search kernel.
 
 ## Run the checks
 
-Use Linux, Bash, Python 3, GCC with C++17, zstd, GNU coreutils and Lean 4.19.0. The Lean files use only the standard library. The [workflow](.github/workflows/verify.yml) specifies the toolchain download and checksum.
+Use Linux, Bash, Python 3, GCC with C++17, zstd, GNU coreutils and Lean 4.19.0. The Lean files use only the standard library, no Mathlib. The [workflow](.github/workflows/verify.yml) specifies the toolchain download and checksum.
+
+For q = 3 to 6 and q = 8, build the default target. This checks `maxMin8` in the kernel.
+
+```sh
+lake build
+```
+
+For q = 7, regenerate the gitignored sources, build all 19,380 modules and replay each one in the kernel. This is a long run, about a day on a small machine. It asserts the statement, the axioms and the module count.
+
+```sh
+bash tools/q7/run.sh --jobs 2
+```
+
+The C++ cross-check is separate.
 
 ```sh
 bash verify.sh
 ```
 
-This checks the Lean statements, rejects two altered lower bounds, restores the large proof, validates checksums, checks nine calibrations and both targets, and compares the two replays and six damaged-certificate tests with their recorded outputs. Run from a clean checkout. For a full new search, use the following command once in a fresh little-endian Linux checkout with OpenMP.
+That script checks the older `formal/` lower bounds, restores the large certificate, validates checksums, and runs both C++ checkers and the damaged-certificate tests. It does not check `maxMin7` or `maxMin8`. For a full new search, use the following command once in a fresh little-endian Linux checkout with OpenMP.
 
 ```sh
 bash evidence/regenerate.sh
@@ -39,4 +55,4 @@ To rebuild the PDFs, install the Python package typst==0.15.2, Libertinus Serif 
 
 ## Attribution
 
-Sai Arun Gunuganti, independent researcher. Claude supplied the candidate values, witnesses and initial computations. OpenAI Codex wrote the search, the C++ checkers and the manuscript and guide. Muse formalised the result in Lean for q = 3 to 8, including the q = 7 kernel replay and the checker fix. Duet and Dots worked on separate Lean lanes early on. Their work was taken over and checked in the final proof. The author has reviewed the statements and is responsible for the claims. No claim of priority or peer review is made. An external review on 18 December 2026 found the result likely correct. It did not independently replay the full q = 7 proof. The limits are recorded in the result note on the lean-formal branch. [Prior-work log](evidence/README.md#prior-work-log--all-checks-on-14-december-2026) · [Review checklist](docs/Review.md) · [Citation](CITATION.cff) · [Rights](LICENSE.md)
+Sai Arun Gunuganti, independent researcher. Claude supplied the candidate values, witnesses and initial computations. OpenAI Codex wrote the search, the C++ checkers and the manuscript and guide. Muse, a Meta AI agent, formalised the result in Lean for q = 3 to 8, including the q = 7 kernel replay and the checker fix. Duet, a Claude agent, and Dots, an OpenAI agent, worked on separate Lean lanes early on. Their work was taken over and checked in the final proof. The author has reviewed the statements and is responsible for the claims. No claim of priority or peer review is made. An external review on 18 December 2026 found the result likely correct. It did not independently replay the full q = 7 proof. The limits are recorded in `lean/q7-2026-12-16/RESULT.md`. [Prior-work log](evidence/README.md#prior-work-log--all-checks-on-14-december-2026) · [Review checklist](docs/Review.md) · [Citation](CITATION.cff) · [Rights](LICENSE.md)

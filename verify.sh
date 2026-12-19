@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Scope: older formal/ lower bounds plus both C++ certificate checkers.
+# This script does NOT check Toroidal.maxMin7 or Toroidal.maxMin8.
+# For those use: lake build   (q=3..6,8)
+#                bash tools/q7/run.sh --jobs 2   (q=7, long)
+echo "verify.sh: C++ cross-check and formal/ lower bounds only; maxMin7/maxMin8 not checked here"
 cd "$(dirname "$0")"
 unset PYTHONOPTIMIZE
 bash formal/check.sh

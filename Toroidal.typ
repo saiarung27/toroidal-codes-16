@@ -20,9 +20,9 @@ footer: [#line(length:100%,stroke:0.4pt+quiet)
 *Sai Arun Gunuganti* #h(9pt) #small[Independent researcher]
 #v(5pt)
 
-How far apart can we place sixteen points on a four-dimensional grid if we can wrap around in each direction? Zhong, Luo and Song left two entries blank in Table 2 of their paper #link("https://arxiv.org/pdf/2606.13008v1#page=18")[\[1\], p. 18]. Their exhaustive search had not finished for grids of side seven and eight. The following result supplies both entries. No claim of priority or peer review is made.
+How far apart can we place sixteen points on a four-dimensional grid if we can wrap around in each direction? Zhong, Luo and Song left two entries blank in Table 2 of their paper #link("https://arxiv.org/pdf/2606.13008v1#page=18")[\[1\], p. 18]. Their exhaustive search had not finished for grids of side seven and eight. The result below fills both entries. Their table records the distance itself, so the entries are $2 sqrt(3)$ and $sqrt(19)$. Most of this note works with squared distances, 12 and 19, which are integers. No claim of priority or peer review is made.
 
-#boxnote[*Theorem.* Among all sets of sixteen distinct words of length four, the largest possible minimum toroidal distance is $2 sqrt(3)$ over $bb(Z)_7$ and $sqrt(19)$ over $bb(Z)_8$.]
+#boxnote[*Theorem.* Among all sets of sixteen distinct words of length four, the largest possible minimum toroidal distance is $2 sqrt(3)$ over $bb(Z)_7^4$ and $sqrt(19)$ over $bb(Z)_8^4$.]
 
 = 1. The distance and the two constructions
 
@@ -44,7 +44,7 @@ table.hline(stroke:0.65pt+quiet))
 ]
 The second code illustrates how wrapping changes the calculation. In `0655`, the digit 6 is two steps from zero and each 5 is three steps away. Its squared distance from `0000` is $0+4+9+9=22$. The word `4111` is closer, with squared distance $16+1+1+1=19$.
 
-Checking all 120 unordered pairs in each code gives a minimum of 12 for the first code and 19 for the second. Exactly 34 pairs attain the first minimum and 32 attain the second. The file `witness.py` prints the full distributions.
+Checking all 120 unordered pairs in each code gives a minimum of 12 for the first code and 19 for the second. Exactly 34 pairs attain the first minimum and 32 attain the second. The file `evidence/witness.py` prints the full distributions.
 
 It remains to exclude a set of sixteen points with every squared distance at least 13 for $q=7$, or at least 20 for $q=8$. The rest of the proof uses finite computations.
 #pagebreak()
@@ -68,8 +68,7 @@ For each orbit the search chooses the word $z$ with the smallest base-$q$ number
 
 *Proof.* If a clique of size fourteen met that orbit, a group element could take a point of the clique to $z$. The other thirteen images would be mutually adjacent neighbors of $z$ in $A$, contrary to the hypothesis. Deleting a whole orbit leaves an invariant set, so the rule can be used repeatedly. $square$
 
-For each fixed pair the second checker starts from the full set $A$. It deletes an orbit only when a verified certificate covers every remaining neighbor of the representative. Thus it can check the reduction without knowing the order in which the search chose the orbits.
-#pagebreak()
+For each fixed pair the second checker starts from the full set $A$. It deletes an orbit only when a verified certificate covers every remaining neighbor of the representative. Here covers has a precise meaning. Every neighbor of the representative that is still in $A$ must appear in the certificate's listed set, and that set must have no clique of size thirteen. A clique of size fourteen through the representative would need thirteen mutually adjacent neighbors, so none exists. The checker can therefore verify the reduction without knowing the order in which the search chose the orbits. The first checker takes the other route. It recomputes the candidate set for each representative from the search rule and compares it with the certificate. The two checkers share the certificates and the reduction above. They differ in how they verify coverage.
 = 3. Checking the upper bounds
 
 A certificate records which vertex to consider next. Suppose the current question is whether a set $V$ contains a clique of size $k$. On reading a vertex $x$ the checker first verifies that $x in V$. It checks the branch containing $x$ by looking for $k-1$ mutually adjacent vertices among its remaining neighbors. It then removes $x$ and continues with the branch that omits it.
@@ -87,19 +86,18 @@ table.hline(stroke:0.7pt+quiet))
 ]
 Both checkers accepted every case. The orbit elimination left no points for any fixed pair. There can therefore be no code meeting either threshold. Together with the two constructions, this gives $D^star(7)=12$ and $D^star(8)=19$.
 
-The same upper bounds are also proved in Lean. The theorems are `Toroidal.maxMin7` and `Toroidal.maxMin8`. They state $D^star(7)=12$ and $D^star(8)=19$ in the form used in the Lean source. They depend only on the standard axioms. The q = 7 proof has 19,380 modules. Each one was replayed in the Lean kernel. All passed and none failed. The replay was run again under a stricter checker rule. It passed again, 19,380 of 19,380. The C++ checkers above are a cross-check on the same certificates. $square$
+The Lean proof is the primary proof of the upper bounds, and the checkers above are a cross-check on the same certificates. The theorems are `Toroidal.maxMin7 : Toroidal.MaxMinIs 7 12` and `Toroidal.maxMin8 : Toroidal.MaxMinIs 8 19`. The statement `MaxMinIs q d`, in `Toroidal/Spec.lean`, says that a code of sixteen distinct words in $bb(Z)_q^4$ exists at squared distance at least $d$, and that none exists at $d+1$. That is $D^star(7)=12$ and $D^star(8)=19$. Both theorems depend only on the standard axioms `propext`, `Classical.choice` and `Quot.sound`. The q = 7 proof has 19,380 modules. Each one was replayed in the Lean kernel, all passed and none failed, and the replay was run again under a stricter checker rule with the same result. $square$
 
 The smaller grid took more work. Of the 3,990,476 nodes for $q=7$, the case `3200` accounted for 3,334,248 and `2221` for 565,122. Together these two cases accounted for 97.7% of the tree nodes.
 
 = 4. Reproducing the computation
 
-On Linux with Python 3, zstd and GCC, run these three commands from the accompanying `evidence` directory.
-#block(fill:rgb("#f0f3f6"),inset:8pt,width:100%)[`bash check.sh` #h(17pt) `sh independent.sh` #h(17pt) `python3 omission.py`]
+The Lean source is in this repository. For q = 3 to 6 and q = 8, `lake build` builds the default target and checks `maxMin8` in the kernel. The q = 7 sources are generated and large, so they are not kept in git. The command `bash tools/q7/run.sh --jobs 2` regenerates them, checks the recorded tree hash, builds all 19,380 modules, and replays each one in the kernel. It asserts the statement, the axioms and the module count, and it takes about a day on a small machine. The record of the runs is `lean/q7-2026-12-16/RESULT.md`.
 
-The first checker reconstructs the candidate sets from the search order. The second uses the elimination rule on page 2. Both read the same proof files. The last command tests whether the second checker catches two deliberate omissions. Verification requires no new search. The file `README.md` explains how to regenerate the certificates.
+The C++ cross-check needs Linux with Python 3, zstd and GCC. From the `evidence` directory, `bash check.sh` runs the first checker, `sh independent.sh` runs the second, and `python3 omission.py` tests whether the second checker catches two deliberate omissions. Both checkers read the same proof files, and no new search is needed. The file `evidence/README.md` explains how to regenerate the certificates.
 
-As a check on the method, the search also recovered the four known length-four entries for $q=3$ through $6$ and the five length-two entries for $q=4$ through $8$ in Table 2 of \[1\]. In each case it excluded the next integer squared distance. The Lean source and replay logs are on the `lean-formal` branch of the repository. They are not on the main branch yet.
+As a check on the method, the search also recovered the four known length-four entries for $q=3$ through $6$ and the five length-two entries, meaning four-word codes, for $q=4$ through $8$ in Table 2 of \[1\]. In each case it excluded the next integer squared distance.
 
-#text(size:10.4pt)[*AI assistance.* Claude proposed the candidate values and supplied the two codes and the initial search results. OpenAI Codex wrote a separate search, generated the certificates, implemented both checkers and drafted this note. Muse formalised the result in Lean for q = 3 to 8. That includes the q = 7 kernel replay and the checker fix. Duet and Dots worked on separate Lean lanes early on. Their work was taken over and checked in the final proof. The author has reviewed the statements and is responsible for the claims. No claim of priority or peer review is made. An external review on 18 December 2026 found the result likely correct. It did not independently replay the full q = 7 proof.]
+#text(size:10.4pt)[*AI assistance.* Claude proposed the candidate values and supplied the two codes and the initial search results. OpenAI Codex wrote a separate search, generated the certificates, implemented both checkers and drafted this note and the guide. Muse, a Meta AI agent, formalised the result in Lean for q = 3 to 8, including the q = 7 kernel replay and the checker fix. Duet, a Claude agent, and Dots, an OpenAI agent, worked on separate Lean lanes early on, and their work was taken over and checked in the final proof. An external review on 18 December 2026 found the result likely correct and did not independently replay the full q = 7 proof. The author has reviewed the statements and is responsible for the claims. No claim of priority or peer review is made.]
 
 #text(size:10.4pt)[\[1\] P. Zhong, J. Luo and Y. Song. _Bounds and Constructions of Maximum Toroidal Distance Codes_. #link("https://arxiv.org/abs/2606.13008v1")[arXiv:2606.13008v1], 11 June 2026. Definition 2 and Table 2.]

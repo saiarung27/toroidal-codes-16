@@ -1,6 +1,6 @@
 # Exact minimum distances for 16 points on two finite tori
 
-Private computational audit · 14 December 2026
+Computational audit, first written 14 December 2026 and updated 19 December 2026
 
 For a set C of 16 distinct words in (Z/qZ)^4, maximize the minimum over unordered pairs of the sum of the squares of the shorter circular coordinate differences. Write D* for that integer optimum. For the distance itself take the positive square root. No algebraic structure or prescribed encoder is imposed on C.
 
@@ -9,7 +9,9 @@ For a set C of 16 distinct words in (Z/qZ)^4, maximize the minimum over unordere
 | 7 | 12 | 2√3 | 34 | 13 | 1,040 | 3,990,476 |
 | 8 | 19 | √19 | 32 | 20 | 2,026 | 30,105 |
 
-**Status.** Computer-assisted proof using explicit witnesses and independently replayed, custom clique certificates. The trust base includes the reduction below, the standalone checker and the execution environment. This is neither a proof-assistant formalization nor a standard DRAT, LRAT or VeriPB artifact. No attached solver, instance or log was used for the decisions. The search and checker were written for this audit. No external submission was made. Priority remains unestablished.
+**Status.** This directory holds the certificate audit: explicit witnesses, the reduction below, and two C++ checkers that replay custom clique certificates. It is not a DRAT, LRAT or VeriPB artifact, and no solver output was trusted for the decisions. The same upper bounds are also proved in Lean, in `Toroidal/Main.lean` for q = 8 and `Toroidal/Main7.lean` for q = 7, with the q = 7 kernel replay recorded in `lean/q7-2026-12-16/RESULT.md`. Read this audit as a cross-check on those proofs, not as a replacement for them. No claim of priority or peer review is made. An external review on 18 December 2026 found the result likely correct and did not independently replay the full q = 7 proof.
+
+The work was done with AI assistance. Claude proposed the candidate values and supplied the codes and the initial search results. OpenAI Codex wrote a separate search, generated the certificates, implemented both checkers and drafted the note and guide. Muse, a Meta AI agent, formalised the result in Lean for q = 3 to 8, including the q = 7 kernel replay and the checker fix. Duet, a Claude agent, and Dots, an OpenAI agent, worked on separate Lean lanes early on, and their work was taken over and checked in the final proof. The author has reviewed the statements and is responsible for the claims.
 
 ## Lower bounds
 
@@ -63,7 +65,7 @@ It rejected all 18 and 40 pair types respectively, visiting 78,402,139 and 183,6
 
 ## Prior-work log · all checks on 14 December 2026
 
-The version histories were fetched directly from arXiv. I downloaded the actual PDFs, extracted their text with pdftotext and inspected the relevant tables, sections and references. The web search index alone did not reliably serve these versions. No earlier determination of either optimum was located. This is a bounded literature check, not a guarantee of priority.
+The version histories were fetched directly from arXiv. The actual PDFs were downloaded, their text extracted with pdftotext, and the relevant tables, sections and references inspected. The web search index alone did not reliably serve these versions. No earlier determination of either optimum was located. This is a bounded literature check, not a guarantee of priority.
 
 | Source and query | Finding | Remaining limitation |
 |---|---|---|
