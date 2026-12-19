@@ -80,10 +80,25 @@ one old-policy marker cleared first so every module was replayed
 under the then-new policy.  Markers now record checker
 (`tools/q7/Replay.lean`) sha256 plus olean sha256, so a policy
 change forces recheck; note the 2026-12-16..17 replay itself ran
-under the wider underscore policy above, and a rerun under the
-current allowlist has not been done in full (representative
-modules rechecked 2026-12-18).  It completed with 0 failures:
-**q = 7 built, axiom-checked, and fully kernel-replayed.**
+under the wider underscore policy above.  It completed with
+0 failures: **q = 7 built, axiom-checked, and fully
+kernel-replayed.**
+
+## Kernel replay rerun under current allowlist: complete
+
+Sai approved a full rerun under the current checker allowlist
+(commit `f1fe35e`) on 2026-12-18.  It completed 2026-12-19
+12:21 ET (2026-12-19T17:21:44Z):
+
+```text
+19,380 module(s) attempted, 0 failed, 19,380 total
+[19380/19380] REPLAY OK Toroidal.Main7
+19,380 REPLAY OK lines, 19,380 unique module names (verified 2026-12-19)
+```
+
+Frozen log: `q7-replay-rerun-2026-12-18.log` in this directory,
+sha256
+`224cb342503d56dd6d77cce338ea8cd85fca7690e31a05efaef0253a202ca47c`.
 
 Independent review coverage (2026-12-18): statement and witness
 checked, regenerated tree sha256 matched twice, q = 3..6 and 8
@@ -116,4 +131,5 @@ b82658c58d2bcc85a8a6c7b3abedbede4becf88d7b4a4b277480ed6a504766bc  q7-run-2026-12
 71b0e0c4c22b1e846352c566c65e575f697fa9215964cf6e26f6a3ca75dbc6a7  q7-run-2026-12-16-replay-part1.log
 97430b876e1e629b7fb330872a4029653fed9c71d907defaba2d5272bd2eb62e  q7-run-2026-12-17.log
 07d0b1c1d3cea643bb37b860ec68fedf9b2f9a1501289738cc4e420ddf07a68e  q7-run-2026-12-18.log
+224cb342503d56dd6d77cce338ea8cd85fca7690e31a05efaef0253a202ca47c  q7-replay-rerun-2026-12-18.log
 ```
