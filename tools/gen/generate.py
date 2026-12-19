@@ -12,8 +12,9 @@ and emits, under Toroidal/Gen/ by default:
                        at the measured caps in leanemit.emit_anchor_split
     Q<q>.lean          anchors equation + case split, Lean index order
 
-Failure modes, handled before anything is written: counts (anchors,
-roots, nodes, third points) must match evidence/second.log exactly;
+Failure modes, handled before a full tree is installed: counts
+(anchors, roots, nodes, third points) must match evidence/second.log
+exactly, and q = 7 placements must match the recorded cross-check;
 the Lean anchor list is recomputed from the contract definitions in
 index order and must agree as a set with the geometry front end (the
 three orders in play -- Lean, kind, certificate -- already differ at
@@ -25,8 +26,13 @@ certificate mask itself, the same literal the chunk proves NodeOK
 for, never a recomputed neighbourhood.  Output is deterministic and
 its sha256 is printed; generating twice must be byte-identical.
 
-q = 3..6 and 8.  q = 7 is gated (Tuesday 12:00 go/no-go) and is not
-generated here: it has no CONFIG entry, on purpose.
+q = 3..8.  q = 7 (341,758,564 colour placements) is generated
+streaming, root by root, into a staging tree that is installed only
+after every count checks; its generated tree is gitignored and
+regenerated on the machine that builds it (tools/q7/run.sh), with
+the sha256 recorded in lean/timings.csv.  --anchors emits only the
+named anchors and therefore cannot check the global counts; it says
+so, and a full run is the only count-checked form.
 
 Layout at q = 8 is the Phase 3 measurement, not a guess
 (Toroidal/Checker/Bench/logs/2026-12-14-optimization.md): direct
@@ -43,6 +49,7 @@ usage: python3 tools/gen/generate.py Q [--limit N] [--root DIR]
 import argparse
 import hashlib
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -56,15 +63,21 @@ from trees import build_tree, chunk_tokens, cut, walk, walk_inline
 # Toroidal/Witness.lean; Main.lean joins the two.
 CONFIG = {3: (3, "3-4-3.proof"), 4: (5, "4-4-5.proof"),
           5: (7, "5-4-7.proof"), 6: (13, "6-4-13.proof"),
-          8: (20, "8-4-20.proof")}
+          7: (13, "7-4-13.proof"), 8: (20, "8-4-20.proof")}
 
-# Split-anchor layout and the hybrid-table threshold, q = 8 only.
+# Placements are not in evidence/second.log.  The q = 7 figure is
+# Sai's 2026-12-15 cross-check (18 anchors, 1,040 roots, 3,990,476
+# nodes, 341,758,564 placements, 6,407 third points); a full run
+# that rebuilds any other number fails before installing its tree.
+EXPECTED_PLACEMENTS = {7: 341758564}
+
+# Split-anchor layout and the hybrid-table threshold, q = 7 and 8.
 # Break-even from the Phase 3 numbers: about 41 CPU s of table parse
 # plus rotateEntriesCheck against 0.44-0.70 CPU ms saved per colour
 # placement, so roughly 60,000-95,000 placements; 100,000 keeps the
 # table only where it clearly pays (q = 8: anchors 1737, 2176, 2184;
 # the next anchor has 31,482 placements).
-SPLIT_Q = {8}
+SPLIT_Q = {7, 8}
 HYBRID_PLACEMENTS = 100000
 
 
@@ -145,7 +158,62 @@ def prepare_root(data, root, row, limit, context, z):
     return out, stats
 
 
-def generate(q, limit, repo, only=None):
+def prepare_anchor(q, g, data, cert_roots, b, limit, writer=None):
+    """One anchor's roots and stats.  With a SplitAnchorWriter, each
+    root's chunks are spooled as they are prepared and only the root
+    chunk's name is kept, so memory is one root, not one anchor."""
+    row = g.adjacency(b)
+    grp = group(g, b)
+    peeled = list(g.peel(b, cert_roots.get(b, {}), row))
+    if sorted(r.point for r, _ in peeled) != sorted(cert_roots.get(b, {})):
+        raise ValueError(f"q={q} b={b}: peeled roots are not exactly "
+                         f"the certificate roots, each once")
+    roots, stats = [], dict(nodes=0, placements=0, branches=0, chunks=0,
+                            refs=0, tokens=0, max_tokens=0, third_points=0)
+    alive = row(0) & row(b)
+    for root, orbit_mask in peeled:
+        ctx = f"q={q} b={b} z={root.point}"
+        chunks, s = prepare_root(data, root, row, limit, ctx, root.point)
+        before, alive = alive, alive ^ orbit_mask
+        r = RootData(
+            z=root.point, zword=g.words[root.point], listed=root.mask,
+            orbit=witnesses(g, b, root.point, orbit_mask, grp, ctx),
+            alive_before=before, alive_after=alive, chunks=chunks)
+        if writer is not None:
+            for c in reversed(chunks):
+                writer.add_chunk(c)
+            r.chunks = [ChunkData(name=chunks[0].name, V=chunks[0].V,
+                                  k=chunks[0].k, codes=[], refs=[],
+                                  placements=0, nodes=0)]
+        roots.append(r)
+        stats["third_points"] += orbit_mask.bit_count()
+        for key in s:
+            stats[key] = max(stats[key], s[key]) if key == "max_tokens" \
+                else stats[key] + s[key]
+    if alive:
+        raise ValueError(f"q={q} b={b}: peel ends with {alive.bit_count()} alive")
+    return dict(base=row(0), roots=roots, stats=stats, group=grp, row=row,
+                alive=(row(0) & row(b)).bit_count())
+
+
+def tree_digest(gen, paths):
+    """The recorded sha256: sorted relative path and file bytes, NUL
+    separated, read back from disk so the digest is of what was
+    actually written."""
+    digest, nbytes = hashlib.sha256(), 0
+    # Path order, not string order: that is what the recorded
+    # q = 3..6 and 8 digests were computed in (Q3/A39 before Q3.lean).
+    for rel in sorted(p.relative_to(gen) for p in paths):
+        data = (gen / rel).read_bytes()
+        nbytes += len(data)
+        digest.update(str(rel).encode() + b"\0" + data + b"\0")
+    return digest.hexdigest(), nbytes
+
+
+def generate(q, limit, repo, gen, module, only=None, no_index=False):
+    """Emit into gen (a staging directory for a full run).  Returns
+    (total, written paths).  A full run checks every count before
+    returning; the caller installs the staging tree only then."""
     t, cert = CONFIG[q]
     g = Geometry(q)
     data, cert_roots, cert_nodes = read_certificate(repo / "evidence" / cert,
@@ -155,56 +223,71 @@ def generate(q, limit, repo, only=None):
         raise ValueError(f"q={q}: Lean anchors and geometry anchors disagree")
     if not cert_roots.keys() <= set(anchors):
         raise ValueError(f"q={q}: certificate has an anchor Lean does not")
-    per_anchor, total = {}, dict(anchors=len(anchors), roots=0, nodes=0,
-                                 third_points=0, placements=0, branches=0,
-                                 chunks=0, refs=0, tokens=0, max_tokens=0)
-    for b in anchors:
-        row = g.adjacency(b)
-        grp = group(g, b)
-        peeled = list(g.peel(b, cert_roots.get(b, {}), row))
-        if sorted(r.point for r, _ in peeled) != sorted(cert_roots.get(b, {})):
-            raise ValueError(f"q={q} b={b}: peeled roots are not exactly "
-                             f"the certificate roots, each once")
-        roots, stats = [], dict(nodes=0, placements=0, branches=0, chunks=0,
-                                refs=0, tokens=0, max_tokens=0, third_points=0)
-        alive = row(0) & row(b)
-        for root, orbit_mask in peeled:
-            ctx = f"q={q} b={b} z={root.point}"
-            chunks, s = prepare_root(data, root, row, limit, ctx, root.point)
-            before, alive = alive, alive ^ orbit_mask
-            roots.append(RootData(
-                z=root.point, zword=g.words[root.point], listed=root.mask,
-                orbit=witnesses(g, b, root.point, orbit_mask, grp, ctx),
-                alive_before=before, alive_after=alive, chunks=chunks))
-            stats["third_points"] += orbit_mask.bit_count()
-            for key in s:
-                stats[key] = max(stats[key], s[key]) if key == "max_tokens" \
-                    else stats[key] + s[key]
-        if alive:
-            raise ValueError(f"q={q} b={b}: peel ends with {alive.bit_count()} alive")
-        per_anchor[b] = dict(
-            base=row(0), roots=roots, stats=stats, group=grp,
-            alive=(row(0) & row(b)).bit_count(),
-            table_masks=([row(i) for i in range(q ** 4)]
-                         if q in SPLIT_Q
-                         and stats["placements"] >= HYBRID_PLACEMENTS else None))
-        total["roots"] += len(roots)
-        for key in ("nodes", "third_points", "placements", "branches",
-                    "chunks", "refs", "tokens"):
-            total[key] += stats[key]
-        total["max_tokens"] = max(total["max_tokens"], stats["max_tokens"])
-    if total["nodes"] != cert_nodes:
-        raise ValueError(f"q={q}: rebuilt {total['nodes']} nodes, "
-                         f"certificate stream has {cert_nodes}")
-    want = expected_counts(repo, q, t)
-    got = {k: total[k] for k in want}
-    if got != want:
-        raise ValueError(f"q={q}: counts {got} do not match second.log {want}")
     if only is not None:
         unknown = set(only) - set(anchors)
         if unknown:
             raise ValueError(f"q={q}: not anchors: {sorted(unknown)}")
-    return t, cert, g, anchors, per_anchor, total
+        if not no_index:
+            raise ValueError("an index needs every anchor; use --no-index")
+    emit = anchors if only is None else [b for b in anchors if b in set(only)]
+    source = f"evidence/{cert}"
+    (gen / f"Q{q}").mkdir(parents=True, exist_ok=True)
+    written = [gen / f"Q{q}" / "Params.lean"]
+    written[0].write_text(leanemit.emit_params(q, module, source))
+    total = dict(anchors=len(anchors), roots=0, nodes=0, third_points=0,
+                 placements=0, branches=0, chunks=0, refs=0, tokens=0,
+                 max_tokens=0)
+    for b in emit:
+        # Split only a nonempty anchor; empties keep the one-file form.
+        writer = spool = None
+        if q in SPLIT_Q and cert_roots.get(b):
+            spool = gen / f".spool-Q{q}-A{b}"
+            writer = leanemit.SplitAnchorWriter(q, module, b, g.words[b],
+                                                source, spool)
+        d = prepare_anchor(q, g, data, cert_roots, b, limit, writer)
+        s = d["stats"]
+        counts = (f"{len(d['roots'])} root(s), {s['nodes']} node(s), "
+                  f"{s['placements']} colour placements, {s['chunks']} chunk(s), "
+                  f"{s['refs']} ref(s), {s['third_points']} third points")
+        if writer is not None:
+            table = ([d["row"](i) for i in range(q ** 4)]
+                     if s["placements"] >= HYBRID_PLACEMENTS else None)
+            written += writer.finish(d["base"], d["roots"], d["group"],
+                                     counts, gen / f"Q{q}", table)
+            shutil.rmtree(spool)
+        else:
+            path = gen / f"Q{q}" / f"A{b}.lean"
+            path.write_text(leanemit.emit_anchor(
+                q, module, b, g.words[b], d["base"], d["roots"], d["group"],
+                source, counts))
+            written.append(path)
+        total["roots"] += len(d["roots"])
+        for key in ("nodes", "third_points", "placements", "branches",
+                    "chunks", "refs", "tokens"):
+            total[key] += s[key]
+        total["max_tokens"] = max(total["max_tokens"], s["max_tokens"])
+        print(f"anchor {b} {g.words[b]} roots={len(d['roots'])} nodes={s['nodes']} "
+              f"placements={s['placements']} chunks={s['chunks']} refs={s['refs']} "
+              f"third={s['third_points']} alive0={d['alive']} G={len(d['group'])}",
+              flush=True)
+    if only is None:
+        if total["nodes"] != cert_nodes:
+            raise ValueError(f"q={q}: rebuilt {total['nodes']} nodes, "
+                             f"certificate stream has {cert_nodes}")
+        want = expected_counts(repo, q, t)
+        got = {k: total[k] for k in want}
+        if got != want:
+            raise ValueError(f"q={q}: counts {got} do not match second.log {want}")
+        if q in EXPECTED_PLACEMENTS and \
+                total["placements"] != EXPECTED_PLACEMENTS[q]:
+            raise ValueError(f"q={q}: {total['placements']} placements, "
+                             f"cross-check is {EXPECTED_PLACEMENTS[q]}")
+    if not no_index:
+        path = gen / f"Q{q}.lean"
+        path.write_text(leanemit.emit_index(
+            q, t, module, [(b, g.words[b]) for b in anchors], source))
+        written.append(path)
+    return t, total, written
 
 
 def main():
@@ -218,47 +301,32 @@ def main():
     a = ap.parse_args()
     repo = Path(__file__).resolve().parents[2]
     only = [int(x) for x in a.anchors.split(",")] if a.anchors else None
-    t, cert, g, anchors, per_anchor, total = generate(a.q, a.limit, repo, only)
-    emit = anchors if only is None else [b for b in anchors if b in set(only)]
-    source = f"evidence/{cert}"
     gen = (a.root or repo) / Path(*a.module.split("."))
-    files = {gen / f"Q{a.q}" / "Params.lean":
-             leanemit.emit_params(a.q, a.module, source)}
-    for b in emit:
-        d, s = per_anchor[b], per_anchor[b]["stats"]
-        counts = (f"{len(d['roots'])} root(s), {s['nodes']} node(s), "
-                  f"{s['placements']} colour placements, {s['chunks']} chunk(s), "
-                  f"{s['refs']} ref(s), {s['third_points']} third points")
-        if a.q in SPLIT_Q and d["roots"]:
-            parts, assembly = leanemit.emit_anchor_split(
-                a.q, a.module, b, g.words[b], d["base"], d["roots"],
-                d["group"], source, counts, d["table_masks"])
-            for name, text in parts.items():
-                files[gen / f"Q{a.q}" / f"A{b}" / name] = text
-            files[gen / f"Q{a.q}" / f"A{b}.lean"] = assembly
-        else:
-            files[gen / f"Q{a.q}" / f"A{b}.lean"] = leanemit.emit_anchor(
-                a.q, a.module, b, g.words[b], d["base"], d["roots"], d["group"], source, counts)
-    if not a.no_index:
-        if only is not None:
-            raise ValueError("an index needs every anchor; use --no-index")
-        files[gen / f"Q{a.q}.lean"] = leanemit.emit_index(
-            a.q, t, a.module, [(b, g.words[b]) for b in anchors], source)
-    digest = hashlib.sha256()
-    for path in sorted(files):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(files[path])
-        digest.update(str(path.relative_to(gen)).encode() + b"\0"
-                      + files[path].encode() + b"\0")
-    for b in emit:
-        d, s = per_anchor[b], per_anchor[b]["stats"]
-        print(f"anchor {b} {g.words[b]} roots={len(d['roots'])} nodes={s['nodes']} "
-              f"placements={s['placements']} chunks={s['chunks']} refs={s['refs']} "
-              f"third={s['third_points']} alive0={d['alive']} G={len(d['group'])}")
+    if only is not None:
+        print("partial run: global counts are NOT checked", flush=True)
+        t, total, written = generate(a.q, a.limit, repo, gen, a.module,
+                                     only, a.no_index)
+        digest, nbytes = tree_digest(gen, written)
+    else:
+        # Full run: staging first, installed only after every count
+        # in generate() has checked, so a failed or interrupted run
+        # never leaves a bad tree looking valid.
+        staging = gen / f".staging-Q{a.q}"
+        if staging.exists():
+            shutil.rmtree(staging)
+        staging.mkdir(parents=True)
+        t, total, written = generate(a.q, a.limit, repo, staging, a.module,
+                                     None, a.no_index)
+        digest, nbytes = tree_digest(staging, written)
+        if (gen / f"Q{a.q}").exists():
+            shutil.rmtree(gen / f"Q{a.q}")
+        (staging / f"Q{a.q}").rename(gen / f"Q{a.q}")
+        if not a.no_index:
+            (staging / f"Q{a.q}.lean").replace(gen / f"Q{a.q}.lean")
+        staging.rmdir()
     print(f"q={a.q} t={t} limit={a.limit} " +
           " ".join(f"{k}={v}" for k, v in total.items()) +
-          f" files={len(files)} bytes={sum(len(v) for v in files.values())} "
-          f"sha256={digest.hexdigest()}")
+          f" files={len(written)} bytes={nbytes} sha256={digest}")
     return 0
 
 

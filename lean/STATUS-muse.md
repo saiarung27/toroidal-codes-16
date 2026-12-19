@@ -436,3 +436,53 @@ theory change this phase; generator, Main and CI only.  Axioms for
 maxMin3/4/5/6/8 each exactly `[propext, Classical.choice,
 Quot.sound]`.  Uncommitted for parent review.  No q = 7 generation or
 sample (no zstd on this VM); Tuesday 12:00 go/no-go stands.
+
+## q = 7 preparation · 2026-12-15 morning EST
+
+Claude verified q = 8 independently; lean-formal dbdac8d.  This diff
+prepares q = 7 and does NOT start the full run.  CI is workflow_dispatch
+plus PRs into lean-formal only.  `maxMin7` is in Toroidal/Main7.lean,
+unimported by Toroidal.lean; Lake 4.19's default glob is Glob.one, so
+the default target is unchanged at 473 modules (proved by replica with
+poisoned Main7/Q7 and by import-closure diff).  The checker/Peel test
+and example modules were never in the CI target.
+
+Certificate restored (sha256 df30ff3a...5f7d).  The generator streams
+split anchors root by root into a staging tree, installed only after
+counts check; q = 3..6 and 8 regenerate byte-identical to their
+recorded sha256s.  Packed tables pad to a power of two (q = 7: 2401 to
+4096 entries).  Full q = 7 generation: 18 anchors, 1,040 roots,
+3,990,476 nodes, 341,758,564 placements, 6,407 third points, 19,361
+files, 1,856,467,200 bytes, sha256
+ea742bb0cb05b4f0a1b4bf3aeca813347e3de1a1f67527fe10c89af8244a3a08,
+1,026.8 s wall / 822.5 s CPU / 4,384,444 KiB peak on the shared VM.
+Tree and index gitignored.
+
+Pilot anchor 1135 (3,2,1,1), the smallest with real chunk work
+(55,236 placements, 217 roots; smaller nonempty anchors are at most
+5,507 placements and measure only overhead), built end to end:
+102.2 CPU s rotation, peak 1,592,928 KiB.  Same anchor forced hybrid:
+chunks 29.2 CPU s against 58.0 rotation.  Real generated A1127 Base
+19.0 CPU s and C0 (19,266 tokens, 18,884 placements) 7.224 CPU s,
+870,500 KiB; its kernel replay 6.4 CPU s.  Per-module rows in
+lean/timings.csv.
+
+Projection, labelled: chunks about 36-45 CPU-hours to build (349.9M
+tokens at the measured big-chunk rate, plus dependency loading the
+sample does not carry) and about 32 CPU-hours to replay; peel, bases,
+assemblies and index are small beside that.  Build alone is under
+Sai's 60 CPU-hour threshold; build plus replay, about 70-80
+CPU-hours, is OVER it.  Disk is not: source 1.9 GB (5.4 MB per million
+placements), oleans about 3 GB, transient staging about 2x source.
+Recommended machine: 16 cores, 48 GB RAM (about 2.5 GB budgeted per
+job plus headroom; generation alone peaked 4.4 GB), 25 GB free disk.
+Chunk-group chain depth is 9 on A799, so 16 jobs have real width.
+
+tools/gen/build.py has --jobs N (DAG scheduler, resumable, 12 tests).
+tools/q7/run.sh --jobs N is the one fresh-machine command: elan Lean
+4.19.0, restore, generate-or-matching-sha256, build, axioms, parallel
+kernel replay (tools/q7/Replay.lean, own declarations only; planted
+ill-typed olean rejected in tools/q7/test_replay.py), logged to
+lean/q7-run-<date>.log, rerun-safe.  NOT proved: the full q = 7 build
+has not run, Main7 has not been built against the real tree, and no
+machine is named yet.

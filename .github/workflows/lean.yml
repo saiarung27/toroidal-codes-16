@@ -1,7 +1,10 @@
 name: Lean verification
 on:
-  push:
-    branches: [lean-formal, lean-dots, lean-muse, lean-duet]
+  # Manual runs and PRs into lean-formal only.  No push triggers:
+  # a full verification is tens of minutes (see below), so it runs
+  # when asked or when work is proposed for lean-formal, not on
+  # every branch push.
+  workflow_dispatch:
   pull_request:
     branches: [lean-formal]
 permissions:
@@ -12,8 +15,14 @@ jobs:
     # Phase 3 measured locally (shared VM, direct Lean, sequential):
     # 478 modules, 4,052.9 s wall summed, peak module 3,994,464 KiB
     # (q = 6 A756; q = 8 peak 3,465,472 KiB, one peel root).  CI has
-    # NOT run this yet.  180 minutes is a cap with headroom, not a
-    # prediction; q = 8 is included, not excluded.
+    # since run green: Lean verification run 49450780471, success on
+    # 9af0727, 35m26s total, with the taskset -c 0 build below.
+    # 180 minutes is a cap with headroom, not a prediction; q = 8 is
+    # included, not excluded.  q = 7 is not in CI: Toroidal/Main7.lean
+    # is not imported by Toroidal.lean and the generated q = 7 sources
+    # are gitignored, and Lake 4.19's default library glob is Glob.one
+    # of the root, so the default build is Toroidal plus its
+    # transitive imports only.
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -40,7 +49,7 @@ jobs:
           # parallelism is bounded by CPU affinity instead, to one
           # CPU: the two measured peak modules alone sum to about
           # 7.5 GB, too close to a small runner to run side by side.
-          # Whether Lake sizes its pool from affinity is unverified
-          # until CI actually runs; the local clean build was direct
-          # Lean, one module at a time.
+          # This exact command ran green in CI (run 49450780471,
+          # 35m26s total, success on 9af0727); that run alone does
+          # not establish whether Lake sizes its pool from affinity.
           taskset -c 0 lake --no-ansi build 2>&1 | tee lean-build.log
