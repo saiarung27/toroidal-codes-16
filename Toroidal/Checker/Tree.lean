@@ -1,7 +1,7 @@
 import Toroidal.Checker.Format
 import Toroidal.Checker.Table
 /-!
-# The chunk checker (owner: Duet)
+# The chunk checker
 
 `checkChunk find V k toks refs` reads the token stream of `Format.lean` and returns `true`
 only if it proves `NodeOK b V k` (`Sound.lean`), given that `find` is a correct adjacency lookup for `b`

@@ -1,6 +1,6 @@
 """Reader for evidence/*.proof (format: evidence/README.md, checker evidence/verify.cpp).
 
-Benchmark and example tooling for Duet. Not trusted: anything it gets wrong makes a
+Benchmark and example tooling. Not trusted: anything it gets wrong makes a
 chunk fail to check. Python 3 standard library only.
 """
 import struct

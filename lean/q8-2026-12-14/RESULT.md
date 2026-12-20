@@ -36,8 +36,8 @@ stays checked there. It does not check q = 7. That proof is
 outside the default target and takes about 38.5 CPU-hours, and
 its record is `lean/q7-2026-12-16/RESULT.md`.
 
-An independent rebuild reported on 15 December 2026 covered the
-same 478 modules and replayed 32,831 declarations in the kernel,
-with the same counts and the same three axioms.
+Claude then rebuilt the proof independently, in a report dated 15 December 2026. That rebuild covered the same 478 modules and replayed 32,831 declarations in the kernel, with the same counts and the same three axioms.
 
-No claim of priority or peer review is made.
+## Attribution
+
+This record is part of a result produced with AI assistance. Claude supplied the candidate values, witnesses and initial computations. OpenAI Codex wrote the search, the C++ checkers and the manuscript and guide. Muse, a Meta AI agent, formalised the result in Lean for q = 3 to 8, including the q = 7 kernel replay and the checker fix. Duet, a Claude agent, and Dots, an OpenAI agent, worked on separate Lean lanes early on, and their work was taken over and checked in the final proof. The author has reviewed the statements and is responsible for the claims. No claim of priority or peer review is made.

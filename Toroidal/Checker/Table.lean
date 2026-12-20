@@ -1,6 +1,6 @@
 import Toroidal.Interface
 /-!
-# Adjacency tables (owner: Duet)
+# Adjacency tables
 
 A generator writes one literal table per anchor `b`.  Everything downstream is
 abstract over the lookup function: `LookupCorrect b find` says every word's entry is
@@ -8,9 +8,9 @@ abstract over the lookup function: `LookupCorrect b find` says every word's entr
 `tableCheck` below checks any `find` by `decide +kernel`.  Changing the storage
 therefore never redoes a proof.
 
-Two storages live here.  `AdjTable` is Duet's balanced binary search tree.
-`MaskTree` plus `packedFind` is the measured winner of the 14 Dec optimization
-gate (`Toroidal/Checker/Bench/logs/2026-12-14-optimization.md`): a perfect
+Two storages live here. `AdjTable` is a balanced binary search tree.
+`MaskTree` plus `packedFind` measured faster in the 14 December 2026
+benchmarks (`Toroidal/Checker/Bench/logs/2026-12-14-optimization.md`): a perfect
 binary tree, split by low bits, whose leaves pack a block of masks into one
 `Nat`, extracted by one shift and one mask.  On q = 8 root 0 the block-of-8
 table parsed in 33 s of CPU against the search tree's 91 s, and chunks ran

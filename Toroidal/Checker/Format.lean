@@ -1,6 +1,6 @@
 import Toroidal.Contract
 /-!
-# Chunk token format (owner: Duet)
+# Chunk token format
 
 A *chunk* claims `NodeOK b V k` for a literal mask `V` and a literal `k`. Its data is a token
 stream that follows the C++ certificate preorder (`evidence/verify.cpp`), with two changes:

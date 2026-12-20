@@ -1,6 +1,7 @@
 """Reference chunker: turns roots of an evidence/*.proof certificate into Lean chunk files in
-the format of Toroidal/Checker/Format.lean. Used for Duet's examples and benchmarks; Dots'
-generator (tools/gen/) is the production version. Untrusted: errors only make checks fail.
+the format of Toroidal/Checker/Format.lean. This is the reference version used for
+examples and benchmarks; tools/gen/ is the production generator. Untrusted: errors
+only make checks fail.
 
 usage: python3 mkchunks.py q proof out.lean [--roots i,j,..] [--limit S] [--block B] [--name N]
 """

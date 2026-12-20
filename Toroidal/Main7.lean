@@ -20,8 +20,10 @@ builds `Toroidal` and its transitive imports only (verified
 were poisoned: the default build succeeded without them, an explicit
 `+Toroidal.Main7` build failed).  The q = 7 generated sources are
 generated locally and gitignored, not committed, so a fresh checkout
-cannot build this file until they are regenerated.  Build it
-explicitly, e.g. with tools/gen/build.py targeting Toroidal.Main7.
+cannot build this file until they are regenerated.  The supported
+route is `bash tools/q7/run.sh --jobs N`, which regenerates the
+tree, checks its recorded sha256, builds, asserts the statement,
+axioms and module count, and replays every module.
 
 Core Lean only.
 -/

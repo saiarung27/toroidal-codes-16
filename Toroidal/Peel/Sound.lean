@@ -4,13 +4,7 @@ import Toroidal.Util.ListForall
 /-!
 Soundness of orbit elimination.  Core Lean only.
 
-Statement-shape note: the plan writes the root hypothesis with
-`List.Forall`, which does not exist in core Lean 4.19.0 (it is a
-Batteries/Mathlib name), and `Toroidal.Peel` is core-only.  The hypothesis
-below is the same content in core form: one Bool check plus one
-`NodeOK b r.listed 13` fact per root.  `Toroidal.ListForall` and
-`nodeOK_of_forall` at the end of this file let Dots supply those facts as
-one nested conjunction anyway.
+The root hypothesis is written without `List.Forall`, which does not exist in core Lean 4.19.0, because this file is core-only. It carries the same content in core form: one Bool check plus one `NodeOK b r.listed 13` fact per root. `Toroidal.ListForall` and `nodeOK_of_forall` at the end of this file let the generated code supply those facts as one nested conjunction.
 
 Proof: induction over the roots, generalising the alive mask, carrying the
 invariant that the alive mask is preserved by every recomputed stabilizer
@@ -347,8 +341,8 @@ theorem anchorExcluded_of_peel {q : Nat} [NeZero q] (b : Word q) (d : PeelData q
 Core Lean 4.19.0 has no `List.Forall` (that name is Mathlib-only), so the
 shared core-only replacement is `Toroidal.ListForall` in
 `Toroidal/Util/ListForall.lean`.  For roots `[r₁, r₂]` it is definitionally
-`NodeOK b r₁.listed 13 ∧ NodeOK b r₂.listed 13 ∧ True`, so Dots can supply
-one nested conjunction of chunk facts directly. -/
+`NodeOK b r₁.listed 13 ∧ NodeOK b r₂.listed 13 ∧ True`, so the generated
+code can supply one nested conjunction of chunk facts directly. -/
 
 /-- The per-root `NodeOK` facts as one nested conjunction, in the
 `∀ r ∈ d.roots` form `anchorExcluded_of_peel` takes. -/

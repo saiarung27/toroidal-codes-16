@@ -1,4 +1,4 @@
-/-! Frozen statement. Changing this file needs sign-off from all three agents. Core Lean only. -/
+/-! The statement of the result. Every other file proves things about the definitions here, so a change to this file changes what is being claimed. Core Lean only. -/
 namespace Toroidal
 
 /-- A word of length four over Z_q. -/

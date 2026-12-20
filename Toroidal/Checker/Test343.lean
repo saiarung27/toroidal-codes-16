@@ -1,6 +1,6 @@
 import Toroidal.Checker.Example343
 /-!
-# Negative tests for `checkChunk` (owner: Duet)
+# Negative tests for `checkChunk`
 
 Each test alters one valid example chunk from `Example343.lean` and shows by `decide +kernel`
 that the checker rejects it. The tight positive cases show that the alterations, not something

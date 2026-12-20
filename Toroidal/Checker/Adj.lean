@@ -2,11 +2,9 @@ import Toroidal.Checker.Bits
 import Toroidal.Theory.Isometry
 
 /-!
-# Adjacency masks (checker proof lane)
+# Adjacency masks
 
-`Toroidal.adjMask` and `Toroidal.adjMask_spec`, moved here from the
-`Interface.lean` stub with the same names and statements; `Interface`
-now imports this file.  Core Lean only.
+`Toroidal.adjMask` is the reference definition of an anchor's adjacency mask, and `Toroidal.adjMask_spec` states what it computes. `Toroidal.Interface` imports this file, so the names are available wherever the interface is. Core Lean only.
 
 Performance, honestly: `adjMask` keeps the slow reference body (a fold
 over all `q^4` words, one `etype` per word).  No faster body is proved

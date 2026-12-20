@@ -1,8 +1,6 @@
-# q = 7 result, 2026-12-16
+# q = 7 result
 
-Build complete on one VM, Lean 4.19.0, core library only, from
-`b18a1bb` as-is; the replay-tooling fix came after the build. No proof
-source, generated tree, Spec, or Contract file changed.
+This file records the q = 7 proof from its first build on 16 December 2026 through the stricter-checker replay rerun that finished on 19 December 2026. The build ran on one virtual machine with Lean 4.19.0 and the core library only, from commit `b18a1bb` as it stood. The replay tooling was fixed after the build, and no proof source, generated tree, statement file or contract file changed in that fix.
 
 ```text
 19,380 / 19,380 modules built, every build row rc=0
@@ -133,3 +131,7 @@ b82658c58d2bcc85a8a6c7b3abedbede4becf88d7b4a4b277480ed6a504766bc  q7-run-2026-12
 07d0b1c1d3cea643bb37b860ec68fedf9b2f9a1501289738cc4e420ddf07a68e  q7-run-2026-12-18.log
 224cb342503d56dd6d77cce338ea8cd85fca7690e31a05efaef0253a202ca47c  q7-replay-rerun-2026-12-18.log
 ```
+
+## Attribution
+
+This record is part of a result produced with AI assistance. Claude supplied the candidate values, witnesses and initial computations. OpenAI Codex wrote the search, the C++ checkers and the manuscript and guide. Muse, a Meta AI agent, formalised the result in Lean for q = 3 to 8, including the q = 7 kernel replay and the checker fix. Duet, a Claude agent, and Dots, an OpenAI agent, worked on separate Lean lanes early on, and their work was taken over and checked in the final proof. The author has reviewed the statements and is responsible for the claims. No claim of priority or peer review is made.

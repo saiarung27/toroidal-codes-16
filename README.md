@@ -2,7 +2,7 @@
 
 How far apart can sixteen four-digit combinations be if each dial wraps around? With seven settings per dial the best minimum distance is **2√3**. With eight settings it is **√19**.
 
-[Paper](Toroidal.pdf) · [Illustrated introduction](Guide.pdf) · [Proof details](evidence/README.md) · [Second checker](evidence/SECOND-REPLAY.md) · [Actions](../../actions/workflows/verify.yml)
+[Paper](Toroidal.pdf) · [Illustrated introduction](Guide.pdf) · [Proof details](evidence/README.md) · [Second checker](evidence/SECOND-REPLAY.md) · [Lean workflow](../../actions/workflows/lean.yml) · [Verify workflow](../../actions/workflows/verify.yml)
 
 These are the two blank length-four cells in [Zhong, Luo and Song, Table 2, v1, page 18](https://arxiv.org/pdf/2606.13008v1#page=18). No claim of priority or peer review is made.
 
@@ -23,7 +23,7 @@ The C++ programs are a cross-check. [verify.cpp](evidence/verify.cpp) reconstruc
 
 ## Run the checks
 
-Use Linux with Bash, Python 3, GCC with C++17, zstd and GNU coreutils. Lean is version 4.19.0 exactly, installed through [elan](https://github.com/leanprover/elan), which the q = 7 script requires and uses to fetch that toolchain. The Lean files use only the standard library, no Mathlib. Continuous integration runs two workflows. The [Lean workflow](.github/workflows/lean.yml) builds the default target on pushes to `main` and on pull requests into `main` or `lean-formal`, which checks `maxMin8`. The [verify workflow](.github/workflows/verify.yml) runs the C++ cross-check and the replay-checker tests. Neither workflow checks q = 7, for the reason given below.
+Use Linux with Bash, Python 3, GCC with C++17, zstd and GNU coreutils. Lean is version 4.19.0 exactly. The q = 7 script requires [elan](https://github.com/leanprover/elan) and uses it to fetch that toolchain, and `lake` comes with the toolchain elan installs, so install elan first and let it provide both `lean` and `lake`. The Lean files use only the standard library, no Mathlib. Continuous integration runs two workflows. The [Lean workflow](.github/workflows/lean.yml) builds the default target on pushes to `main` and on pull requests into `main` or `lean-formal`, which checks `maxMin8`. The [verify workflow](.github/workflows/verify.yml) runs the C++ cross-check and the replay-checker tests. Neither workflow checks q = 7, for the reason given below.
 
 For q = 3 to 6 and q = 8, build the default target. This checks `maxMin8` in the kernel.
 
@@ -55,4 +55,4 @@ To rebuild the PDFs, install the Python package typst==0.15.2, Libertinus Serif 
 
 ## Attribution
 
-Sai Arun Gunuganti, independent researcher. Claude supplied the candidate values, witnesses and initial computations. OpenAI Codex wrote the search, the C++ checkers and the manuscript and guide. Muse, a Meta AI agent, formalised the result in Lean for q = 3 to 8, including the q = 7 kernel replay and the checker fix. Duet, a Claude agent, and Dots, an OpenAI agent, worked on separate Lean lanes early on. Their work was taken over and checked in the final proof. The author has reviewed the statements and is responsible for the claims. No claim of priority or peer review is made. An external review on 18 December 2026 found the result likely correct. It did not independently replay the full q = 7 proof. The limits are recorded in `lean/q7-2026-12-16/RESULT.md`. [Prior-work log](evidence/README.md#prior-work-log--all-checks-on-14-december-2026) · [Review checklist](docs/Review.md) · [Citation](CITATION.cff) · [Rights](LICENSE.md)
+Sai Arun Gunuganti, independent researcher. Claude supplied the candidate values, witnesses and initial computations. OpenAI Codex wrote the search, the C++ checkers and the manuscript and guide. Muse, a Meta AI agent, formalised the result in Lean for q = 3 to 8, including the q = 7 kernel replay and the checker fix. Duet, a Claude agent, and Dots, an OpenAI agent, worked on separate Lean lanes early on. Their work was taken over and checked in the final proof. The author has reviewed the statements and is responsible for the claims. No claim of priority or peer review is made. An external review on 18 December 2026 found the result likely correct. It did not independently replay the full q = 7 proof. The limits are recorded in `lean/q7-2026-12-16/RESULT.md`. [Prior-work log](evidence/README.md#prior-work-log) · [Review checklist](docs/Review.md) · [Citation](CITATION.cff) · [Rights](LICENSE.md)

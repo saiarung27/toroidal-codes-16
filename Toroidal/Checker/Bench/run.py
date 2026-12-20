@@ -1,4 +1,4 @@
-"""Benchmark harness for the Duet chunk checker.
+"""Benchmark harness for the chunk checker.
 
 Cuts the chosen roots of a certificate into chunks (mkchunks.py), writes one Lean file per
 anchor table and one per chunk into OUT, compiles them with `lean` (LEAN_PATH must reach the

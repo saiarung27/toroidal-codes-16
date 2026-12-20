@@ -4,13 +4,7 @@ import Toroidal.Contract
 Symmetries of the torus: translations, signed coordinate permutations, and
 the anchor reflection `x ↦ b - x`.
 
-Core Lean only.  Duet imports the translation-invariance theorem from here
-(via `Toroidal.Interface`), and `Toroidal.Peel` imports the symmetry types
-and enumeration, so nothing in this file may use Mathlib.
-
-Day 1 status: every theorem in this file is proved, with no `sorry`.
-Injectivity is stated unfolded because `Function.Injective` is not in core
-Lean 4.19.0.
+Core Lean only. The translation-invariance theorem is re-exported through `Toroidal.Interface`, and `Toroidal.Peel` imports the symmetry types and enumeration from here, so nothing in this file may use Mathlib. Every theorem in the file is proved, with no `sorry`. Injectivity is stated unfolded because `Function.Injective` is not in core Lean 4.19.0.
 -/
 
 namespace Toroidal
@@ -324,9 +318,8 @@ private theorem valid_of_src_mem {p : SignedPerm}
     decide +kernel
   exact hall p.src h
 
-/-- Edge types are translation invariant.  This is Muse's `etype_sub`
-obligation; `Toroidal.Interface` keeps its stub until this proof lands, then
-re-exports this theorem under the interface name. -/
+/-- Edge types are translation invariant. `Toroidal.Interface` re-exports
+this theorem as `etype_sub`. -/
 theorem etype_sub_core {q : Nat} [NeZero q] (x y : Word q) :
     etype x y = etype (zeroW q) (subW y x) := by
   simp [etype, squared, term, subW, zeroW, mag_zero_sub]

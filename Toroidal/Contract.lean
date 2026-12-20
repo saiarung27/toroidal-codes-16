@@ -1,5 +1,5 @@
 import Toroidal.Spec
-/-! Shared definitions. Frozen at Day 0. Core Lean only. No theorems here. -/
+/-! Shared definitions used across the proof. Core Lean only, and no theorems here, so every file that imports this one agrees on the same meanings. -/
 namespace Toroidal
 
 /-- Base-q number of a word, first coordinate most significant. -/
@@ -61,7 +61,7 @@ def InMask {q : Nat} (m : Nat) (x : Word q) : Prop := m.testBit (idx x) = true
 def AnchorExcluded {q : Nat} [NeZero q] (b : Word q) : Prop :=
   CliqueFree b (fun x => Adj b (zeroW q) x ∧ Adj b b x) 14
 
-/-- No `k`-clique inside the mask `V`. Duet's chunk lemmas prove facts of this shape. -/
+/-- No `k`-clique inside the mask `V`. The chunk checker proves facts of this shape. -/
 def NodeOK {q : Nat} [NeZero q] (b : Word q) (V k : Nat) : Prop := CliqueFree b (InMask V) k
 
 end Toroidal

@@ -1,15 +1,15 @@
 import Toroidal.Peel.Check
 
 /-!
-Worked `PeelData` examples for `q = 3, t = 3`, for Dots' generator.
+Worked `PeelData` examples for `q = 3, t = 3`.
 
 `anchors 3 3` has two anchors, `(1,1,1,0)` and `(1,1,1,1)`; both are given.
 The data was produced by directly evaluating the contract definitions
 (common neighbourhood, stabilizer orbits in increasing `idx` order,
 `listed` = neighbours of `z` in the current alive set) and is checked below
 by the real `peelCheck` in the kernel.  It is an example of the format, not
-a `NodeOK` proof: Duet's chunk facts are still needed before
-`anchorExcluded_of_peel` can be applied.
+a `NodeOK` proof on its own. The chunk facts for each root are also
+needed before `anchorExcluded_of_peel` can be applied.
 -/
 
 namespace Toroidal

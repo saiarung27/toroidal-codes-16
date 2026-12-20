@@ -20,8 +20,10 @@ q = 7 is not here: its sources are generated locally and gitignored
 (not committed), `maxMin7` lives in `Toroidal/Main7.lean`, which
 `Toroidal.lean` does not import, so q = 7 is outside the default
 Lake target and CI.  The full q = 7 build and kernel replay were
-run 2026-12-15..17 (19,380 modules, 0 replay failures; see
-`lean/q7-2026-12-16/RESULT.md`); reproduce with
+run in December 2026 and replayed twice in the kernel, the second
+time under a stricter checker on 18 and 19 December (19,380 modules,
+0 replay failures each time; see `lean/q7-2026-12-16/RESULT.md`).
+Reproduce it with
 `bash tools/q7/run.sh --jobs N`, which regenerates the tree,
 checks its recorded sha256, builds, asserts the statement, axioms
 and module count, and replays every module.

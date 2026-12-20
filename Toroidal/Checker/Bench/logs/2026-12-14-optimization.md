@@ -1,4 +1,6 @@
-# Optimization gate, 14 Dec 2026 (Muse proof lane)
+# Checker optimization measurements, 14 December 2026
+
+This is a dated working log, kept as it was written on the day. It records the measurements that set the chunk sizes and table formats used in the final proof. Questions it leaves open, including the q = 7 timing estimate at the end, were settled by the later runs recorded in `lean/q7-2026-12-16/RESULT.md` and `lean/q8-2026-12-14/RESULT.md`. Read it as history, not as the current state of the result.
 
 Shared VM, contended (load 2-4, 1.5 shared CPUs), one Lean 4.19.0 process at a
 time, hard timeouts after the flat-table incident below. CPU seconds are the

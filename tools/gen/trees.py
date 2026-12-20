@@ -1,7 +1,7 @@
 """Certificate node trees and chunk tokens for the Lean generator.
 
-Ported from Toroidal/Checker/Bench/certread.py and mkchunks.py (Duet's
-benchmark tooling, which follows evidence/verify.cpp), made strict:
+Ported from Toroidal/Checker/Bench/certread.py and mkchunks.py, the
+benchmark tooling that follows evidence/verify.cpp, and made strict:
 every failure is a ValueError naming the root, the parsed span must
 match the certificate span exactly, and first-fit colouring failure is
 fatal rather than an assert.  Untrusted: anything wrong here makes a

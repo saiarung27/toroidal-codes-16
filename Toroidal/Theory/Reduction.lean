@@ -169,8 +169,8 @@ private theorem normalizeFrom_v {q : Nat} [NeZero q] (u v : Word q) :
 
 /-! ### The reduction -/
 
-/-- Muse's `reduction` obligation, with exactly the interface statement.
-`Toroidal.Interface` re-exports this theorem under the interface name. -/
+/-- Excluding every anchor excludes every code. `Toroidal.Interface`
+re-exports this theorem as `reduction`. -/
 theorem reduction_core (q t : Nat) [NeZero q] (_ht : 0 < t)
     (h : ∀ b ∈ anchors q t, AnchorExcluded b) : ∀ c : List (Word q), ¬ IsCode c t := by
   intro c hc

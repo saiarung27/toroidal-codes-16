@@ -1,8 +1,8 @@
 import Toroidal.Theory.Isometry
 
 /-!
-Final Day 0 format for one anchor's orbit-elimination certificate.
-Dots' generator fills this format; `Toroidal.Peel.Check` recomputes every
+The format for one anchor's orbit-elimination certificate.
+The generator fills this format, and `Toroidal.Peel.Check` recomputes every
 mathematical fact it relies on and trusts none of the fields below.
 
 Core Lean only.  No Mathlib, no generated-file exceptions.
@@ -29,13 +29,13 @@ final `A` is `0`.
 `PeelRoot.listed`
 : The mask `L` for this root, as a `Nat` bit set indexed by
   `Toroidal.idx`: bit `idx x` is set exactly for the words `x` the generator
-  claims are in `L`.  Duet proves `NodeOK b listed 13` for this exact mask.
+  claims are in `L`.  The chunk checker proves `NodeOK b listed 13` for this exact mask.
   The checker requires every neighbour of `z` in the current `A` to lie in
   `listed`, tested as `(A &&& adjMask b z) &&& listed = A &&& adjMask b z`.
-  (Core Lean has no `Complement Nat`, so the plan's
-  `(A &&& adjMask b z &&& ~~~L) = 0` is written in this equivalent subset
-  form.)  `listed` may contain extra words; that only makes Duet's
-  `NodeOK` obligation harder, never the peel step unsound.
+  Core Lean has no complement operation on `Nat`, so the condition is
+  written in this equivalent subset form. `listed` may contain extra
+  words. That only makes the `NodeOK` fact harder to prove, and it
+  never makes the peel step unsound.
 
 `PeelRoot.orbit`
 : The orbit removed by this root, as `(point, witness)` pairs.
@@ -77,7 +77,7 @@ meaning of every field. -/
 structure PeelRoot (q : Nat) where
   /-- Representative third point; must be in the current alive set. -/
   z : Word q
-  /-- Mask `L` indexed by `idx`; Duet proves `NodeOK b listed 13`. -/
+  /-- Mask `L` indexed by `idx`. The chunk checker proves `NodeOK b listed 13`. -/
   listed : Nat
   /-- `(point, witness)` pairs: the full orbit of `z`, each point with a
   stabilizer element sending it to `z`. -/
