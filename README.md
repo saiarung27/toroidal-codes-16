@@ -2,7 +2,7 @@
 
 How far apart can sixteen four-digit combinations be if each dial wraps around? With seven settings per dial the best minimum distance is **2√3**. With eight settings it is **√19**.
 
-[Paper](Toroidal.pdf) · [Illustrated introduction](Guide.pdf) · [Proof details](evidence/README.md) · [Second checker](evidence/SECOND-REPLAY.md) · [Lean workflow](../../actions/workflows/lean.yml) · [Verify workflow](../../actions/workflows/verify.yml)
+[Paper](Toroidal.pdf) · [Zenodo DOI 10.5281/zenodo.25436174](https://doi.org/10.5281/zenodo.25436174) · [Illustrated introduction](Guide.pdf) · [Proof details](evidence/README.md) · [Second checker](evidence/SECOND-REPLAY.md) · [Lean workflow](../../actions/workflows/lean.yml) · [Verify workflow](../../actions/workflows/verify.yml)
 
 These are the two blank length-four cells in [Zhong, Luo and Song, Table 2, v1, page 18](https://arxiv.org/pdf/2606.13008v1#page=18). No claim of priority or peer review is made.
 
