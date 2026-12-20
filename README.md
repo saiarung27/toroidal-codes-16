@@ -15,7 +15,7 @@ For each coordinate take the shorter circular difference, square it and add the 
 | 7 | 12 | 13 | 3,990,476 |
 | 8 | 19 | 20 | 30,105 |
 
-The upper bounds are proved in Lean. The theorems are `Toroidal.maxMin7 : Toroidal.MaxMinIs 7 12` and `Toroidal.maxMin8 : Toroidal.MaxMinIs 8 19`, in `Toroidal/Main7.lean` and `Toroidal/Main.lean`. `MaxMinIs q d`, defined in `Toroidal/Spec.lean`, means two things. A code of sixteen distinct words in $Z_q^4$ exists with every pair at squared distance at least $d$. And no such code exists at $d+1$. Both theorems depend only on the standard axioms `propext`, `Classical.choice` and `Quot.sound`. For q = 8 that axiom line is recorded in `lean/STATUS-duet.md`. For q = 7 it is in `lean/q7-2026-12-16/RESULT.md`.
+The upper bounds are proved in Lean. The theorems are `Toroidal.maxMin7 : Toroidal.MaxMinIs 7 12` and `Toroidal.maxMin8 : Toroidal.MaxMinIs 8 19`, in `Toroidal/Main7.lean` and `Toroidal/Main.lean`. `MaxMinIs q d`, defined in `Toroidal/Spec.lean`, means two things. A code of sixteen distinct words in $Z_q^4$ exists with every pair at squared distance at least $d$. And no such code exists at $d+1$. Both theorems depend only on the standard axioms `propext`, `Classical.choice` and `Quot.sound`. The q = 8 record, with its build and replay counts, is `lean/q8-2026-12-14/RESULT.md`, and `Toroidal/Main.lean` ends with a `#print axioms` line so every build prints the list again. The q = 7 record is `lean/q7-2026-12-16/RESULT.md`.
 
 The q = 7 proof was replayed in the Lean kernel module by module. All 19,380 modules passed and none failed. The replay was run again under a stricter checker rule and passed again, 19,380 of 19,380. The generated q = 7 sources are not in git. They are large, so they are gitignored and regenerated on the build machine. The generator checks the recorded tree hash before building. Main7 is outside the default Lake target, so a plain build does not check q = 7. Use the q = 7 command below for that.
 
@@ -23,7 +23,7 @@ The C++ programs are a cross-check. [verify.cpp](evidence/verify.cpp) reconstruc
 
 ## Run the checks
 
-Use Linux, Bash, Python 3, GCC with C++17, zstd, GNU coreutils and Lean 4.19.0. The Lean files use only the standard library, no Mathlib. The [workflow](.github/workflows/verify.yml) specifies the toolchain download and checksum.
+Use Linux with Bash, Python 3, GCC with C++17, zstd and GNU coreutils. Lean is version 4.19.0 exactly, installed through [elan](https://github.com/leanprover/elan), which the q = 7 script requires and uses to fetch that toolchain. The Lean files use only the standard library, no Mathlib. Continuous integration runs two workflows. The [Lean workflow](.github/workflows/lean.yml) builds the default target on pushes to `main` and on pull requests into `main` or `lean-formal`, which checks `maxMin8`. The [verify workflow](.github/workflows/verify.yml) runs the C++ cross-check and the replay-checker tests. Neither workflow checks q = 7, for the reason given below.
 
 For q = 3 to 6 and q = 8, build the default target. This checks `maxMin8` in the kernel.
 
@@ -31,7 +31,7 @@ For q = 3 to 6 and q = 8, build the default target. This checks `maxMin8` in the
 lake build
 ```
 
-For q = 7, regenerate the gitignored sources, build all 19,380 modules and replay each one in the kernel. This is a long run, about a day on a small machine. It asserts the statement, the axioms and the module count.
+For q = 7, regenerate the gitignored sources, build all 19,380 modules and replay each one in the kernel. Plan the machine before starting. The build is about 38.5 CPU-hours, so expect about a day at two jobs. The largest single module peaked at about 3.4 GiB of memory, so two jobs want at least 8 GiB of RAM, and more jobs want proportionally more. The generated sources take 1.8 GB and the built files about 2.4 GB, so keep at least 10 GB of disk free. The script asserts the statement, the axioms and the module count, and it can be rerun after an interruption.
 
 ```sh
 bash tools/q7/run.sh --jobs 2

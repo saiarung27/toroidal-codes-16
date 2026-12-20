@@ -100,7 +100,8 @@ Frozen log: `q7-replay-rerun-2026-12-18.log` in this directory,
 sha256
 `224cb342503d56dd6d77cce338ea8cd85fca7690e31a05efaef0253a202ca47c`.
 
-Independent review coverage (2026-12-18): statement and witness
+An external review on 18 December 2026 found the result likely
+correct. Its coverage was this. Statement and witness
 checked, regenerated tree sha256 matched twice, q = 3..6 and 8
 regenerate byte for byte, and 863 modules (843 q = 7 including all
 16 small anchors, A1127/A799 roots, 150 random chunks, plus 20

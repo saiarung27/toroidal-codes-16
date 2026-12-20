@@ -4,9 +4,12 @@
 #   bash tools/q7/run.sh --jobs N
 #
 # N is the number of Lean processes to run at once, for the build and
-# for the kernel replay.  Budget memory per job from lean/timings.csv
-# (generated chunk groups peak around 1-2 GiB; see lean/STATUS-muse.md
-# for the recommended machine), not from the CPU count alone.
+# for the kernel replay.  Size the machine from memory, not from the
+# CPU count alone.  The largest module peaked at about 3.4 GiB, so
+# two jobs want at least 8 GiB of RAM and more jobs want more.  The
+# generated sources take 1.8 GB and the built files about 2.4 GB, so
+# keep at least 10 GB of disk free.  Elan must be installed first;
+# the script uses it to fetch Lean 4.19.0 exactly.
 #
 # Steps: Lean 4.19.0 via elan, restore the certificate, generate the
 # q = 7 tree (skipped only if the tree on disk hashes to the sha256

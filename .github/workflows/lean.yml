@@ -1,12 +1,16 @@
 name: Lean verification
 on:
-  # Manual runs and PRs into lean-formal only.  No push triggers:
-  # a full verification is tens of minutes (see below), so it runs
-  # when asked or when work is proposed for lean-formal, not on
-  # every branch push.
+  # A full verification is tens of minutes (see below), so it does
+  # not run on every branch push.  It runs on pushes to main, on
+  # pull requests into main or lean-formal, and when asked by hand.
+  # That way main is always covered: the default target includes
+  # Toroidal.Main, so a green run checks maxMin8 in the kernel.
+  # q = 7 stays out of CI, as the job comment below explains.
   workflow_dispatch:
+  push:
+    branches: [main]
   pull_request:
-    branches: [lean-formal]
+    branches: [main, lean-formal]
 permissions:
   contents: read
 jobs:

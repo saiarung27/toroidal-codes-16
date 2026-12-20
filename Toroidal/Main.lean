@@ -60,3 +60,6 @@ theorem maxMin8 : MaxMinIs 8 19 :=
   ⟨⟨c8, c8_isCode⟩, reduction 8 20 (by omega) Gen.Q8.excluded⟩
 
 end Toroidal
+
+-- Printed on every build, so the axiom list is in the build log.
+#print axioms Toroidal.maxMin8
