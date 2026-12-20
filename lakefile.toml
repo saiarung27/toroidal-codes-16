@@ -1,0 +1,16 @@
+name = "toroidal"
+version = "0.2.0"
+defaultTargets = ["Toroidal"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "Toroidal"
+# No globs key, on purpose: Lake 4.19 defaults globs to Glob.one of
+# each root (Lake/Config/LeanLibConfig.lean), so the default build is
+# Toroidal plus its transitive imports only.  That keeps the
+# unimported Toroidal.Main7 / Toroidal.Gen.Q7* (q = 7, generated
+# locally and gitignored) and the unimported Checker/Peel test and
+# example modules out of the default target and CI.  Adding a
+# submodule glob here would pull all of those in.

@@ -1,14 +1,21 @@
 cff-version: 1.2.0
-message: "Private review draft. Ask the author before citing or distributing."
+message: "Pre-release. No claim of priority or peer review is made. The author has reviewed the statements and is responsible for the claims. AI assistance is described in the paper and README."
 title: "Exact maximum toroidal distances for 16-word codes over Z₇⁴ and Z₈⁴"
+abstract: "For sixteen words of length four over alphabets of sizes seven and eight, the largest possible minimum squared toroidal distances are 12 and 19. Both upper bounds are proved in Lean, with a kernel replay of the 19,380-module q = 7 proof. No claim of priority or peer review is made."
 type: software
 authors:
   - family-names: Gunuganti
     given-names: Sai Arun
     affiliation: Independent researcher
-version: "0.1.0"
+version: "0.2.0"
 repository-code: "https://github.com/saiarung27/toroidal-codes-16"
+license:
+  - MIT
+  - CC-BY-4.0
 keywords:
   - coding theory
+  - toroidal codes
   - toroidal distance
   - clique certificates
+  - Lean 4
+  - formal verification

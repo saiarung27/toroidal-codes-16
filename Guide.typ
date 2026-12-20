@@ -2,9 +2,9 @@
 #let navy=rgb("#16344a")
 #let green=rgb("#007362")
 #let small(s)=text(font:"DejaVu Sans",size:9pt,fill:green,weight:"bold",s)
-#set text(font:"Libertinus Serif",size:13.8pt,fill:navy)
-#set par(leading:0.59em,spacing:0.75em)
-#set page(paper:"us-letter",margin:(x:0.86in,y:0.85in),header:[#small[THE GEOMETRY OF CODES] #h(1fr) #small[REVIEW COPY]], footer:[#small[Sai Arun Gunuganti] #h(1fr) #context small[#counter(page).display("1") / 2]])
+#set text(font:"Libertinus Serif",size:13.1pt,fill:navy)
+#set par(leading:0.55em,spacing:0.65em)
+#set page(paper:"us-letter",margin:(x:0.86in,top:0.85in,bottom:0.7in),header:[#small[THE GEOMETRY OF CODES] #h(1fr) #small[GUIDE]], footer:[#small[Sai Arun Gunuganti] #h(1fr) #context small[#counter(page).display("1 / 1", both: true)]])
 #show heading: it => block(above:11pt,below:6pt)[#text(size:17pt,weight:"bold",fill:green,it.body)]
 #let note(t)=block(width:100%,inset:11pt,fill:rgb("#eaf5f2"),t)
 #text(size:26pt,weight:"bold")[How far apart can sixteen words be?]
@@ -51,6 +51,6 @@ Choose a dot. First ask what happens if we keep it. Only its neighbors can join 
 
 We also save work by turning each wheel by a fixed amount in every combination, reversing individual wheels, or exchanging their positions. These changes preserve every pair’s distance. The second checker verifies that no possible third point slips through when equivalent cases are grouped together.
 
-#note[*What the search settled.* With seven digits per wheel the best possible closest pair has squared distance 12. With eight it has squared distance 19. The actual distances are $2 sqrt(3)$ and $sqrt(19)$. The paper lists all sixteen combinations for each wheel size.]
+#note[*The result.* With seven digits per wheel the best possible closest pair has squared distance 12. With eight it has squared distance 19. The actual distances are $2 sqrt(3)$ and $sqrt(19)$. The paper lists all sixteen combinations for each wheel size. Both upper bounds are proved in Lean. Two C++ programs, one for the trees and colors and one for the grouped cases, check the same certificates as a cross-check. No claim of priority or peer review is made.]
 
-#text(size:10.5pt)[This guide accompanies the research note. Codex assisted with the text and diagrams. The result concerns these two finite grids and this particular distance rule.]
+#text(size:10pt)[This guide accompanies the research note, and the work behind both was done with AI assistance. Claude proposed the candidate values and the two codes. OpenAI Codex wrote a separate search, the checkers, and the text and diagrams. Muse, a Meta AI agent, formalised the result in Lean for q = 3 to 8, including the q = 7 kernel replay and the checker fix. Duet, a Claude agent, and Dots, an OpenAI agent, worked on separate Lean lanes early on, and their work was taken over and checked in the final proof. An external review on 18 December 2026 found the result likely correct without replaying the full q = 7 proof. The author has reviewed the statements and is responsible for the claims, which concern these two finite grids and this distance rule. This guide is under CC BY 4.0 and the repository code under MIT. See `LICENSE.md`.]

@@ -1,6 +1,6 @@
 # A second check of the toroidal upper bounds
 
-Private review, December 14, 2026. The original README describes the problem, the two witnesses, the main proof and the literature limitations. This supplement adds a fresh verifier for the same unmodified proof files. It does not constitute external peer review.
+First written 14 December 2026, updated 19 December 2026. The original README describes the problem, the two witnesses, the main proof and the literature limitations. This supplement adds a second verifier for the same unmodified proof files. It is not external peer review, and no claim of priority is made.
 
 From this directory, on Linux with a C++17 compiler and Python 3, run
 
@@ -23,7 +23,7 @@ Repeat in any successful order. Stalling with a nonempty A is a failure. Emptyin
 
 ## Scope
 
-The second replay checks the same underlying certificate, with a different coverage argument and implementation. Both verifiers share the metric, least-edge reduction and basic clique reasoning. The simpler direct search in the original bundle removes the least-edge tie rule as a cross-check. No proof assistant or independent human referee is claimed. The source papers' arXiv histories and the OpenAlex citing-works filter were checked again on December 14. No new published determination was located. The earlier citation-index limitations remain.
+The second replay checks the same underlying certificate, with a different coverage argument and implementation. Both verifiers share the metric, least-edge reduction and basic clique reasoning. The simpler direct search in the original bundle removes the least-edge tie rule as a cross-check. The Lean proofs in `Toroidal/Main.lean` and `Toroidal/Main7.lean` are the primary upper-bound proofs. This replay is a cross-check on the same certificates. No independent human referee is claimed. The AI assistance behind the work is described in the README in this directory, and the author is responsible for the claims. The source papers' arXiv histories and the OpenAlex citing-works filter were checked again on December 14. No new published determination was located. The earlier citation-index limitations remain.
 
 ## Replay transcript
 

@@ -1,0 +1,59 @@
+name: Lean verification
+on:
+  # A full verification is tens of minutes (see below), so it does
+  # not run on every branch push.  It runs on pushes to main, on
+  # pull requests into main or lean-formal, and when asked by hand.
+  # That way main is always covered: the default target includes
+  # Toroidal.Main, so a green run checks maxMin8 in the kernel.
+  # q = 7 stays out of CI, as the job comment below explains.
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, lean-formal]
+permissions:
+  contents: read
+jobs:
+  lean:
+    runs-on: ubuntu-24.04
+    # Phase 3 measured locally (shared VM, direct Lean, sequential):
+    # 478 modules, 4,052.9 s wall summed, peak module 3,994,464 KiB
+    # (q = 6 A756; q = 8 peak 3,465,472 KiB, one peel root).  CI has
+    # since run green: Lean verification run 49450780471, success on
+    # 9af0727, 35m26s total, with the taskset -c 0 build below.
+    # 180 minutes is a cap with headroom, not a prediction; q = 8 is
+    # included, not excluded.  q = 7 is not in CI: Toroidal/Main7.lean
+    # is not imported by Toroidal.lean and the generated q = 7 sources
+    # are gitignored, and Lake 4.19's default library glob is Glob.one
+    # of the root, so the default build is Toroidal plus its
+    # transitive imports only.
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Record checkout author
+        run: git show -s --format='Commit %H%nAuthor %an <%ae>' HEAD
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fLsS --retry 2 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst -o lean.tar.zst
+          echo '6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe  lean.tar.zst' | sha256sum -c -
+          tar --zstd -xf lean.tar.zst
+          echo "$RUNNER_TEMP/lean-4.19.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Build Lean with warnings as errors
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.19.0
+          lean --version | grep -F 'version 4.19.0,'
+          # Lean 4.19.0 Lake has no -j option (verified locally:
+          # `lake build -j 2` errors "unknown short option '-j'"), so
+          # parallelism is bounded by CPU affinity instead, to one
+          # CPU: the two measured peak modules alone sum to about
+          # 7.5 GB, too close to a small runner to run side by side.
+          # This exact command ran green in CI (run 49450780471,
+          # 35m26s total, success on 9af0727); that run alone does
+          # not establish whether Lake sizes its pool from affinity.
+          taskset -c 0 lake --no-ansi build 2>&1 | tee lean-build.log

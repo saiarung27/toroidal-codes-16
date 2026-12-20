@@ -4,3 +4,11 @@ evidence/generated/
 evidence/verify
 evidence/peel
 *.olean
+# q = 7 generated tree: regenerated on the build machine by
+# tools/q7/run.sh, sha256 in lean/timings.csv.  The index imports
+# the tree, so it is ignored with it.
+Toroidal/Gen/Q7/
+Toroidal/Gen/Q7.lean
+Toroidal/Gen/.staging-Q7/
+Toroidal/Gen/.spool-*/
+.q7-build/

@@ -9,8 +9,10 @@
 5. Rebuild the proofs. Confirm the number of roots, the two tree sizes and the percentage in the note. Record the commit, compiler, commands and failures. Read the Lean statements before relying on a clean build.
 6. Search the literature for either exact value under other metric names. An example with the right minimum establishes only the lower bound.
 
-## Status on 14 December 2026
+## Status
 
-All local checks and regeneration passed. The GitHub Actions run is a separate record. A second implementation written by the same assistant is not external peer review. The author will arrange Claude review separately.
+On 14 December 2026 all local checks and regeneration passed. A second implementation written by the same assistant is not external peer review, and a title search cannot establish priority. No claim of priority or peer review is made.
 
-The [source paper](https://arxiv.org/abs/2606.13008) still showed v1. The later November paper was withdrawn and the available December citing paper did not give either optimum. A repeat [OpenAlex query including the extended index](https://api.openalex.org/works?filter=cites:W7164584853&include_xpac=true) returned only the December work. Semantic Scholar previously returned 429 and was not retried. The [dated log](../evidence/README.md) details the remaining limits. A title search cannot establish priority.
+Since then the upper bounds have been proved in Lean for q = 3 to 8. The q = 7 proof, 19,380 modules, was replayed in the kernel and replayed again under a stricter checker rule, with no failures either time. An external review on 18 December 2026 found the result likely correct. It did not independently replay the full q = 7 proof, and its limits are recorded in `lean/q7-2026-12-16/RESULT.md`. The source paper still showed only v1 at the last check, with both cells blank. A bounded check on 19 December 2026 found no other published determination of either value. That check cannot rule out unpublished work.
+
+The work was done with AI assistance, described in the paper and the README. The author has reviewed the statements and is responsible for the claims.
