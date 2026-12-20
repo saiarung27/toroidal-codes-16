@@ -1,13 +1,13 @@
 # Checker optimization measurements, 14 December 2026
 
-This is a dated working log, kept as it was written on the day. It records the measurements that set the chunk sizes and table formats used in the final proof. Questions it leaves open, including the q = 7 timing estimate at the end, were settled by the later runs recorded in `lean/q7-2026-12-16/RESULT.md` and `lean/q8-2026-12-14/RESULT.md`. Read it as history, not as the current state of the result.
+This is a dated working log from the day of the measurements. It records the measurements that set the chunk sizes and table formats used in the final proof. Questions it leaves open, including the q = 7 timing estimate at the end, were settled by the later runs recorded in `lean/q7-2026-12-16/RESULT.md` and `lean/q8-2026-12-14/RESULT.md`. Read it as history, not as the current state of the result.
 
 Shared VM, contended (load 2-4, 1.5 shared CPUs), one Lean 4.19.0 process at a
 time, hard timeouts after the flat-table incident below. CPU seconds are the
 comparison metric; wall is noisier. Kernel seconds are Lean profiler
 "type checking took" with `-Dprofiler=true -Dprofiler.threshold=1`.
 Sample, exactly: `evidence/8-4-20.proof` root 0 (anchor 4200, idx 2176, 950
-candidates, Duet's cut at 20,000 tokens, 240 chunks), chunks C0 (19,901 tokens,
+candidates, cut at 20,000 tokens into 240 chunks), chunks C0 (19,901 tokens,
 19,252 placements, 86 nodes, 239 refs), C10 (2,960 / 2,887 / 37 / 0) and
 C24 (2,754 / 2,695 / 30 / 0). Not all 240 chunks: RAM and time on this VM.
 All representations ran the same find-parameterized loops; every chunk passed.
@@ -35,7 +35,7 @@ All representations ran the same find-parameterized loops; every chunk passed.
 
 | representation | wall s | CPU s | peak MB |
 |---|---:|---:|---:|
-| BST (Duet baseline) | 96.4 | 91.4 | 389 |
+| BST (earlier baseline) | 96.4 | 91.4 | 389 |
 | perfect binary tree | 108.4 | 99.5 | 372 |
 | packed blocks of 8 | 33.4 | 32.7 | 315 |
 | packed blocks of 16 | 68.8 | 59.4 | 295 |
@@ -66,10 +66,10 @@ Packed 8 is the q = 8 default on these numbers (parse 33 s vs 91 s CPU,
 chunks about 8% less CPU than BST on C0); packed 16 chunks were a little
 faster (about 15% less CPU than BST on C0) at 59 s parse, so a
 chunk-dominated run should re-measure 8 against 16 on its own machine.
-No q = 7 measurement was made. Duet's baseline on their machine was
-0.35 CPU s/1000 placements over all of root 0; this VM is slower and
-contended, so only ratios here should be carried over, and even those
-are one root's sample.
+No q = 7 measurement was made. The earlier baseline, measured on
+another machine, was 0.35 CPU s/1000 placements over all of root 0.
+This VM is slower and contended, so only ratios here should be carried
+over, and even those are one root's sample.
 
 ## Phase 2: rotation in production q3-6, peel is the bottleneck
 
@@ -130,7 +130,7 @@ only A1737 (660,318), A2176 (2,504,871) and A2184 (656,414) get the
 table; the next anchor has 31,482 placements and keeps rotation.
 Base checks measured 12.356 / 12.573 / 12.357 CPU s (A2176 / A2184 /
 A2304, peak about 1.1 GB).  Chunk token limit stays 20,000, the size
-measured here and by Duet.
+measured here and in the earlier baseline run.
 
 Peel, per-root decides in capped files: A2304 (G = 128) first group
 59,392 closure units 31.574 CPU s / 1,678,636 KiB; its single
