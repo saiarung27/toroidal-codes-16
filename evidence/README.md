@@ -65,7 +65,7 @@ It rejected all 18 and 40 pair types respectively, visiting 78,402,139 and 183,6
 
 ## Prior-work log
 
-The first round of checks ran on 14 December 2026, and a second, wider round ran on 19 December 2026 before this pack was prepared for release. In both rounds the version histories were fetched directly from arXiv, the PDFs were downloaded and their text extracted, and the relevant tables, sections and references were inspected, because the web search index alone did not reliably serve these versions. Neither round located an earlier determination of either optimum. This is a bounded literature check, not a guarantee of priority, and it should be repeated before any public release.
+The first round of checks ran on 14 December 2026. A second, wider round ran on 19 December 2026, and the repository was made public later that day. In both rounds the version histories were fetched directly from arXiv, the PDFs were downloaded and their text extracted, and the relevant tables, sections and references were inspected, because the web search index alone did not reliably serve these versions. Neither round located an earlier determination of either optimum. This is a bounded literature check, not a guarantee of priority.
 
 | Source and query | Finding | Remaining limitation |
 |---|---|---|
